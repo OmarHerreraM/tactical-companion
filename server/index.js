@@ -239,7 +239,9 @@ const server = http.createServer(function (req, res) {
   const authorized = auth.isAuthorized(req);
 
   if (process.env.DEBUG && route !== '/api/ping' && route !== '/api/stream') {
-    console.log('[REQ] ' + logSafe(req.method) + ' ' + logSafe(req.url) + ' desde ' + logSafe(remote.replace(/^::ffff:/, '')));
+    // Solo método y ruta (nunca la query: puede llevar el token ?k=), con caracteres en lista blanca.
+    console.log('[REQ] ' + String(req.method).replace(/[^A-Za-z0-9/._\-]/g, '?').slice(0, 10) + ' ' + route.replace(/[^A-Za-z0-9/._\-]/g, '?').slice(0, 120) +
+      ' desde ' + remote.replace(/^::ffff:/, '').replace(/[^0-9A-Fa-f.:]/g, '?').slice(0, 45));
   }
 
   // ----- Control de acceso -----

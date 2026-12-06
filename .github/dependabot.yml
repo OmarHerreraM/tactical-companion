@@ -1,0 +1,10 @@
+# Dependabot revisa cada semana si hay versiones nuevas de las acciones de la CI
+# y abre un pull request actualizando el SHA fijado.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "CI"

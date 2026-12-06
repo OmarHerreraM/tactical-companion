@@ -1,0 +1,66 @@
+/* Estilo táctico original. Compatible con Safari de iOS 9 (flexbox con prefijo -webkit-). */
+* { -webkit-box-sizing: border-box; box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: #0b0d0c;
+  color: #d8dcd4;
+  font-family: "Menlo", "Courier New", monospace;
+  font-size: 15px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  min-height: 100%;
+}
+
+body {
+  background-image:
+    linear-gradient(rgba(255, 176, 32, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 176, 32, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  padding: 14px;
+}
+
+.topbar {
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  border-bottom: 2px solid #ffb020;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.topbar h1 {
+  -webkit-flex: 1; flex: 1;
+  font-size: 20px; letter-spacing: 4px; color: #f2f2ea; margin-left: 12px;
+}
+.tag {
+  background: #ffb020; color: #0b0d0c; font-weight: bold;
+  padding: 3px 8px; letter-spacing: 2px;
+}
+.clock { color: #ffb020; font-size: 20px; letter-spacing: 2px; }
+
+.grid {
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-flex-wrap: wrap; flex-wrap: wrap;
+  margin: -6px;
+}
+.panel {
+  -webkit-flex: 1 1 300px; flex: 1 1 300px;
+  margin: 6px;
+  background: rgba(20, 24, 22, 0.92);
+  border: 1px solid #2c332e;
+  border-left: 4px solid #ffb020;
+  padding: 12px 14px;
+}
+.panel h2 { font-size: 13px; color: #ffb020; letter-spacing: 3px; margin-bottom: 10px; }
+
+dl { font-size: 14px; }
+dt { color: #7d877f; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-top: 8px; }
+dd { color: #f2f2ea; word-wrap: break-word; }
+
+.status { padding: 8px 10px; font-weight: bold; letter-spacing: 2px; margin-bottom: 6px; }
+.status.ok   { background: #1d3b24; color: #6dff8f; border: 1px solid #2f7a42; }
+.status.warn { background: #3b301a; color: #ffb020; border: 1px solid #7a5f22; }
+.status.bad  { background: #3b1a1a; color: #ff6b5b; border: 1px solid #7a2f2f; }
+
+.yes { color: #6dff8f; }
+.no  { color: #ff6b5b; }
+
+.footer { margin-top: 16px; color: #7d877f; font-size: 12px; letter-spacing: 1px; }

@@ -1,0 +1,246 @@
+'use strict';
+
+// Tactical Companion - servidor local.
+// Solo usa módulos integrados de Node (sin dependencias externas).
+// Acepta conexiones SOLO desde la red local (LAN / loopback).
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const cfg = require('./config');
+const system = require('./collectors/system');
+const windows = require('./collectors/windows');
+const lhm = require('./collectors/lhm');
+
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const MAX_STREAM_CLIENTS = 8;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml'
+};
+
+// ---------- Utilidades ----------
+
+// ¿La IP es de la red privada? (RFC 1918 + loopback + link-local)
+function isPrivateAddress(addr) {
+  if (!addr) return false;
+  const ip = addr.replace(/^::ffff:/, '');
+  if (ip === '::1' || ip === '127.0.0.1') return true;
+  return /^10\./.test(ip) ||
+    /^192\.168\./.test(ip) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
+    /^169\.254\./.test(ip) ||
+    /^fe80:/i.test(ip);
+}
+
+function lanAddresses() {
+  const out = [];
+  const ifaces = os.networkInterfaces();
+  Object.keys(ifaces).forEach(function (name) {
+    (ifaces[name] || []).forEach(function (i) {
+      if (i.family === 'IPv4' && !i.internal) out.push(i.address);
+    });
+  });
+  return out;
+}
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+function readBody(req, limit, cb) {
+  let size = 0;
+  const chunks = [];
+  req.on('data', function (c) {
+    size += c.length;
+    if (size > limit) { req.destroy(); return; }
+    chunks.push(c);
+  });
+  req.on('end', function () { cb(Buffer.concat(chunks).toString('utf8')); });
+}
+
+function serveStatic(req, res) {
+  let urlPath;
+  try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); res.end(); return; }
+  const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
+  // Evita salir de /public (path traversal)
+  if (filePath.indexOf(PUBLIC_DIR + path.sep) !== 0) { res.writeHead(403); res.end(); return; }
+  fs.readFile(filePath, function (err, data) {
+    if (err) { res.writeHead(404); res.end('404'); return; }
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY'
+    });
+    res.end(data);
+  });
+}
+
+// ---------- Estado en vivo ----------
+
+let state = null;
+let prevNet = null;
+
+function buildState(sys) {
+  const win = windows.get();
+  const hw = lhm.get();
+
+  // Velocidad de red a partir de los contadores acumulados.
+  let net = null;
+  if (win && win.netRxTotal != null) {
+    const now = { rx: win.netRxTotal, tx: win.netTxTotal, at: win.at };
+    if (prevNet && now.at > prevNet.at) {
+      const dt = (now.at - prevNet.at) / 1000;
+      net = {
+        rx: Math.max(0, (now.rx - prevNet.rx) / dt),
+        tx: Math.max(0, (now.tx - prevNet.tx) / dt)
+      };
+    }
+    if (!prevNet || now.at !== prevNet.at) prevNet = now;
+    if (!net && state && state.net) net = state.net;
+  }
+
+  const gameProcess = win ? win.game : null;
+
+  return {
+    t: Date.now(),
+    host: sys.host,
+    mode: gameProcess ? 'game' : 'pc',
+    game: { running: !!gameProcess, process: gameProcess || null },
+    cpu: {
+      load: sys.cpu.load,
+      model: sys.cpu.model,
+      cores: sys.cpu.cores,
+      temp: hw ? hw.cpuTemp : null
+    },
+    gpu: {
+      name: win ? win.gpuName : null,
+      load: hw && hw.gpuLoad != null ? hw.gpuLoad : (win ? win.gpuLoad : null),
+      temp: hw ? hw.gpuTemp : null
+    },
+    mem: sys.mem,
+    disk: sys.disk,
+    net: net,
+    battery: win ? win.battery || null : null,
+    uptime: sys.uptime,
+    sources: { windows: !!win, lhm: !!hw }
+  };
+}
+
+// ---------- Server-Sent Events (EventSource, soportado por Safari de iOS 9) ----------
+
+const streams = new Set();
+
+function broadcast(event, data) {
+  const msg = 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
+  streams.forEach(function (res) { res.write(msg); });
+}
+
+function openStream(req, res) {
+  if (streams.size >= MAX_STREAM_CLIENTS) { res.writeHead(503); res.end(); return; }
+  req.socket.setTimeout(0);
+  req.socket.setNoDelay(true);
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no'
+  });
+  // Relleno inicial: algunos navegadores viejos no muestran eventos hasta recibir ~2 KB.
+  res.write(':' + new Array(2049).join(' ') + '\n');
+  res.write('retry: 3000\n\n');
+  if (state) res.write('event: stats\ndata: ' + JSON.stringify(state) + '\n\n');
+  streams.add(res);
+  req.on('close', function () { streams.delete(res); });
+}
+
+function tick() {
+  system.sample(function (sys) {
+    state = buildState(sys);
+    broadcast('stats', state);
+  });
+}
+
+// Comentario cada 15 s para que routers/proxies no cierren la conexión.
+setInterval(function () {
+  streams.forEach(function (res) { res.write(': ping\n\n'); });
+}, 15000);
+
+// ---------- Rutas ----------
+
+const server = http.createServer(function (req, res) {
+  const remote = req.socket.remoteAddress || '';
+  if (!isPrivateAddress(remote)) {
+    res.writeHead(403); res.end('Solo red local'); return;
+  }
+
+  const route = req.url.split('?')[0];
+
+  if (process.env.DEBUG && route !== '/api/ping' && route !== '/api/stream') {
+    console.log('[REQ] ' + req.method + ' ' + req.url + ' desde ' + remote.replace(/^::ffff:/, ''));
+  }
+
+  if (req.method === 'GET' && route === '/api/ping') {
+    return sendJson(res, 200, { ok: true, server: os.hostname(), time: Date.now() });
+  }
+
+  if (req.method === 'GET' && route === '/api/stats') {
+    return sendJson(res, state ? 200 : 503, state || { ok: false });
+  }
+
+  if (req.method === 'GET' && route === '/api/stream') {
+    return openStream(req, res);
+  }
+
+  if (req.method === 'POST' && route === '/api/device-report') {
+    return readBody(req, 4096, function (body) {
+      let info;
+      try { info = JSON.parse(body); } catch (e) {
+        console.log('[REPORTE INVÁLIDO] desde ' + remote + ' (' + body.length + ' bytes)');
+        return sendJson(res, 400, { ok: false });
+      }
+      console.log('\n[DISPOSITIVO CONECTADO] desde ' + remote.replace(/^::ffff:/, ''));
+      Object.keys(info).forEach(function (k) {
+        console.log('  ' + k + ': ' + String(info[k]).slice(0, 300));
+      });
+      sendJson(res, 200, { ok: true });
+    });
+  }
+
+  if (req.method === 'GET') return serveStatic(req, res);
+  res.writeHead(405); res.end();
+});
+
+windows.start(cfg);
+lhm.start(cfg);
+tick();
+const loop = setInterval(tick, cfg.sampleIntervalMs);
+
+server.listen(cfg.port, '0.0.0.0', function () {
+  console.log('Tactical Companion escuchando en el puerto ' + cfg.port);
+  lanAddresses().forEach(function (ip) {
+    console.log('  Abre en el iPad:  http://' + ip + ':' + cfg.port);
+  });
+  console.log('  Procesos de juego vigilados: ' + (cfg.gameProcesses.join(', ') || '(ninguno)'));
+});
+
+function shutdown() {
+  clearInterval(loop);
+  windows.stop();
+  lhm.stop();
+  streams.forEach(function (res) { res.end(); });
+  server.close(function () { process.exit(0); });
+  setTimeout(function () { process.exit(0); }, 1500).unref();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

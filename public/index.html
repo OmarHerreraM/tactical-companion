@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tactical HUD">
+<title>Tactical Companion</title>
+<link rel="stylesheet" href="hud.css">
+</head>
+<body class="mode-pc">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="tag">TC-01</span>
+      <div class="brand-text">
+        <div class="callsign" id="host">ESTACIÓN</div>
+        <div class="sub">TACTICAL COMPANION</div>
+      </div>
+    </div>
+    <div class="mode-badge" id="modeBadge"><span class="dot"></span><span id="modeText">EN ESPERA</span></div>
+    <div class="time">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date">---</div>
+    </div>
+  </header>
+
+  <div class="ticker"><span id="ticker">ESTABLECIENDO ENLACE CON LA ESTACIÓN…</span></div>
+
+  <main>
+    <!-- Medidores principales -->
+    <section class="gauges">
+      <div class="gauge" id="g-cpu">
+        <div class="g-head"><span class="g-label">CPU</span><span class="g-code">01</span></div>
+        <div class="g-value"><span class="num">--</span><span class="unit">%</span></div>
+        <div class="bar"></div>
+        <div class="g-sub">--</div>
+      </div>
+      <div class="gauge" id="g-gpu">
+        <div class="g-head"><span class="g-label">GPU</span><span class="g-code">02</span></div>
+        <div class="g-value"><span class="num">--</span><span class="unit">%</span></div>
+        <div class="bar"></div>
+        <div class="g-sub">--</div>
+      </div>
+      <div class="gauge" id="g-mem">
+        <div class="g-head"><span class="g-label">MEMORIA</span><span class="g-code">03</span></div>
+        <div class="g-value"><span class="num">--</span><span class="unit">%</span></div>
+        <div class="bar"></div>
+        <div class="g-sub">--</div>
+      </div>
+      <div class="gauge" id="g-disk">
+        <div class="g-head"><span class="g-label">DISCO</span><span class="g-code">04</span></div>
+        <div class="g-value"><span class="num">--</span><span class="unit">%</span></div>
+        <div class="bar"></div>
+        <div class="g-sub">--</div>
+      </div>
+    </section>
+
+    <section class="row">
+      <div class="panel panel-net">
+        <h2><span>// RED</span><span class="h-right" id="netState">--</span></h2>
+        <div class="net-values">
+          <div><div class="k">▼ BAJADA</div><div class="v" id="netRx">--</div></div>
+          <div><div class="k">▲ SUBIDA</div><div class="v" id="netTx">--</div></div>
+        </div>
+        <canvas id="netChart" width="600" height="110"></canvas>
+      </div>
+
+      <div class="panel panel-temp">
+        <h2><span>// TÉRMICO</span></h2>
+        <div class="temps">
+          <div class="temp"><div class="k">CPU</div><div class="v" id="tCpu">--</div></div>
+          <div class="temp"><div class="k">GPU</div><div class="v" id="tGpu">--</div></div>
+        </div>
+        <div class="hint" id="tempHint">Para ver temperaturas, activa LibreHardwareMonitor (ver README).</div>
+      </div>
+    </section>
+
+    <section class="row">
+      <div class="panel panel-bat" id="batPanel">
+        <h2><span>// ENERGÍA</span><span class="h-right" id="batState">--</span></h2>
+        <div class="battery">
+          <div class="cell"><div class="fill" id="batFill"></div></div>
+          <div class="v" id="batPct">--</div>
+        </div>
+      </div>
+
+      <div class="panel panel-sys">
+        <h2><span>// SISTEMA</span></h2>
+        <dl>
+          <dt>EN LÍNEA</dt><dd id="uptime">--</dd>
+          <dt>PROCESADOR</dt><dd id="cpuModel">--</dd>
+          <dt>GRÁFICOS</dt><dd id="gpuName">--</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="panel panel-comms">
+      <h2><span>// COMUNICACIONES</span><span class="h-right">FASE 6</span></h2>
+      <div class="comms-empty">SIN MENSAJES ENTRANTES</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="link" class="link bad">● SIN ENLACE</span>
+    <span id="lastUpdate">--</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

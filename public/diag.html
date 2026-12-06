@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tactical HUD">
+<title>Tactical Companion · Diagnóstico</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="tag">TC-01</span>
+    <h1>DIAGNÓSTICO DE ENLACE</h1>
+    <span id="clock" class="clock">--:--:--</span>
+  </header>
+
+  <main class="grid">
+    <section class="panel">
+      <h2>// DISPOSITIVO</h2>
+      <dl id="device"></dl>
+    </section>
+    <section class="panel">
+      <h2>// ENLACE CON PC</h2>
+      <div id="link" class="status warn">BUSCANDO SERVIDOR…</div>
+      <dl id="net"></dl>
+    </section>
+    <section class="panel">
+      <h2>// COMPATIBILIDAD</h2>
+      <dl id="caps"></dl>
+    </section>
+  </main>
+
+  <footer class="footer">Si ves esto en el iPad, la Fase 2 funciona. Manda una foto o copia lo de la consola.</footer>
+
+  <script src="diag.js"></script>
+</body>
+</html>

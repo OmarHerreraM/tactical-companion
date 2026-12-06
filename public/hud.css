@@ -1,0 +1,184 @@
+/* Tactical Companion - HUD.
+   Estética táctica ORIGINAL (no usa recursos de ningún juego).
+   Compatible con Safari de iOS 9: flexbox con prefijo -webkit-, sin CSS Grid ni variables CSS. */
+
+* { -webkit-box-sizing: border-box; box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  background: #090b0a;
+  color: #cfd5cc;
+  font-family: "Menlo", "DIN Condensed", "Courier New", monospace;
+  font-size: 14px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  background-image:
+    -webkit-radial-gradient(50% 0%, ellipse, rgba(255, 170, 30, 0.07), transparent 60%),
+    -webkit-linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    -webkit-linear-gradient(left, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 170, 30, 0.07), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+}
+
+/* Líneas de escaneo sutiles */
+body:after {
+  content: "";
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  background: -webkit-repeating-linear-gradient(top, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,0.12) 3px);
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,0.12) 3px);
+}
+
+/* ---------- Barra superior ---------- */
+.topbar {
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #2a302b;
+}
+.brand { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 1; flex: 1; }
+.tag {
+  background: #ffaa1e; color: #090b0a; font-weight: bold;
+  padding: 6px 8px; letter-spacing: 2px; font-size: 13px;
+  -webkit-clip-path: polygon(0 0, 100% 0, 100% 70%, 85% 100%, 0 100%);
+}
+.brand-text { margin-left: 12px; }
+.callsign { font-size: 22px; color: #f3f1e6; letter-spacing: 3px; text-transform: uppercase; font-weight: bold; }
+.sub { font-size: 10px; color: #6f786f; letter-spacing: 4px; }
+
+.mode-badge {
+  border: 1px solid #3c443d; padding: 7px 12px; margin-right: 16px;
+  letter-spacing: 3px; font-size: 12px; color: #9aa39a;
+}
+.mode-badge .dot {
+  display: inline-block; width: 8px; height: 8px; margin-right: 8px;
+  background: #6f786f; vertical-align: middle;
+}
+.time { text-align: right; }
+.clock { font-size: 30px; color: #ffaa1e; letter-spacing: 2px; line-height: 1; }
+.date { font-size: 11px; color: #6f786f; letter-spacing: 3px; margin-top: 4px; }
+
+.ticker {
+  background: rgba(255, 170, 30, 0.08);
+  border-bottom: 1px solid #2a302b;
+  padding: 6px 16px; font-size: 11px; letter-spacing: 3px; color: #ffaa1e;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ---------- Contenido ---------- */
+main {
+  -webkit-flex: 1; flex: 1;
+  padding: 12px 10px 0;
+  overflow: hidden;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+}
+
+.gauges, .row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+
+.gauge, .panel {
+  position: relative;
+  margin: 0 6px 12px;
+  background: rgba(17, 21, 18, 0.94);
+  border: 1px solid #262c27;
+}
+/* Esquinas tácticas */
+.gauge:before, .panel:before {
+  content: ""; position: absolute; left: -1px; top: -1px; width: 14px; height: 14px;
+  border-left: 2px solid #ffaa1e; border-top: 2px solid #ffaa1e;
+}
+.gauge:after, .panel:after {
+  content: ""; position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px;
+  border-right: 2px solid #3c443d; border-bottom: 2px solid #3c443d;
+}
+
+.gauge { -webkit-flex: 1 1 40%; flex: 1 1 40%; padding: 12px 14px 12px; min-width: 160px; }
+.g-head { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; }
+.g-label { font-size: 12px; letter-spacing: 4px; color: #9aa39a; }
+.g-code { font-size: 10px; color: #4a524b; letter-spacing: 2px; }
+.g-value { margin: 4px 0 8px; color: #f3f1e6; line-height: 1; }
+.g-value .num { font-size: 52px; font-weight: bold; letter-spacing: -1px; }
+.g-value .unit { font-size: 18px; color: #6f786f; margin-left: 4px; }
+.g-sub { font-size: 11px; color: #6f786f; letter-spacing: 1px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Barra segmentada */
+.bar { display: -webkit-flex; display: flex; height: 14px; }
+.bar i {
+  -webkit-flex: 1; flex: 1; margin-right: 3px; background: #1f2520;
+  -webkit-transform: skewX(-20deg); transform: skewX(-20deg);
+}
+.bar i:last-child { margin-right: 0; }
+.bar i.on { background: #ffaa1e; }
+.bar.warn i.on { background: #ff7a1e; }
+.bar.crit i.on { background: #ff3b30; }
+.gauge.crit .num { color: #ff5b4f; }
+
+/* Paneles */
+.panel { padding: 10px 14px 12px; -webkit-flex: 1 1 40%; flex: 1 1 40%; min-width: 220px; }
+.panel h2 {
+  display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between;
+  font-size: 11px; letter-spacing: 4px; color: #ffaa1e; font-weight: normal; margin-bottom: 10px;
+}
+.h-right { color: #6f786f; letter-spacing: 2px; }
+.k { font-size: 10px; letter-spacing: 3px; color: #6f786f; }
+.v { font-size: 26px; color: #f3f1e6; margin-top: 2px; }
+
+.panel-net { -webkit-flex: 1.6 1 55%; flex: 1.6 1 55%; }
+.net-values { display: -webkit-flex; display: flex; }
+.net-values > div { -webkit-flex: 1; flex: 1; }
+#netChart { display: block; width: 100%; height: 70px; margin-top: 8px; }
+
+.temps { display: -webkit-flex; display: flex; }
+.temp { -webkit-flex: 1; flex: 1; }
+.temp .v { font-size: 34px; }
+.temp .v.hot { color: #ff5b4f; }
+.hint { font-size: 10px; color: #4f574f; margin-top: 10px; line-height: 1.4; }
+
+.battery { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.cell {
+  -webkit-flex: 1; flex: 1; height: 28px; border: 2px solid #3c443d; padding: 3px; margin-right: 14px; position: relative;
+}
+.cell:after { content: ""; position: absolute; right: -7px; top: 7px; width: 4px; height: 10px; background: #3c443d; }
+.fill { height: 100%; width: 0; background: #6fe08a; -webkit-transition: width 0.6s; transition: width 0.6s; }
+.fill.low { background: #ff5b4f; }
+.fill.mid { background: #ffaa1e; }
+.panel-bat.hidden { display: none; }
+
+dl dt { font-size: 10px; letter-spacing: 3px; color: #6f786f; margin-top: 6px; }
+dl dd { font-size: 13px; color: #e3e1d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.panel-comms { -webkit-flex: 1; flex: 1; min-height: 70px; }
+.comms-empty { color: #3f463f; letter-spacing: 4px; font-size: 12px; text-align: center; padding-top: 14px; }
+
+/* ---------- Pie ---------- */
+.footer {
+  display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between;
+  padding: 8px 16px 10px; border-top: 1px solid #2a302b;
+  font-size: 11px; letter-spacing: 2px; color: #4f574f;
+}
+.link.ok { color: #6fe08a; }
+.link.bad { color: #ff5b4f; }
+
+/* ---------- Modos ---------- */
+.mode-game .mode-badge { border-color: #ff3b30; color: #ff5b4f; }
+.mode-game .mode-badge .dot { background: #ff3b30; -webkit-animation: blink 1s infinite; animation: blink 1s infinite; }
+.mode-pc .mode-badge .dot { background: #6fe08a; }
+.offline .mode-badge .dot { background: #6f786f; }
+
+@-webkit-keyframes blink { 50% { opacity: 0.2; } }
+@keyframes blink { 50% { opacity: 0.2; } }
+
+/* ---------- Horizontal (1024 de ancho): 4 medidores en una fila ---------- */
+@media (orientation: landscape) {
+  .gauge { -webkit-flex-basis: 20%; flex-basis: 20%; padding: 10px 12px; }
+  .g-value .num { font-size: 42px; }
+  .panel-comms { display: none; }
+}

@@ -1,4 +1,7 @@
 node_modules/
+# Datos locales: token de emparejamiento, dispositivos y partidas. NUNCA se suben.
+.data/
+config.json
 .env
 .env.*
 !.env.example

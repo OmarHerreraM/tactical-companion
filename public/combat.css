@@ -1,0 +1,121 @@
+/* Tactical Companion - vista de combate, ventanas y botones. Compatible con Safari de iOS 9. */
+
+/* ---------- Cambio de vista ---------- */
+.view { display: none; }
+.view-pc #view-pc, .view-game #view-game {
+  display: -webkit-flex; display: flex;
+}
+.mode-badge { cursor: pointer; }
+.mode-badge .swap { margin-left: 10px; color: #4f574f; }
+
+/* ---------- Marcador ---------- */
+.score { display: -webkit-flex; display: flex; margin: 0 0 10px; }
+.score-box {
+  -webkit-flex: 1; flex: 1; margin: 0 6px; padding: 10px 12px 12px; text-align: center;
+  background: rgba(17, 21, 18, 0.94); border: 1px solid #262c27; position: relative;
+}
+.score-box:before {
+  content: ""; position: absolute; left: -1px; top: -1px; width: 14px; height: 14px;
+  border-left: 2px solid #ffaa1e; border-top: 2px solid #ffaa1e;
+}
+.score-box .k { font-size: 11px; letter-spacing: 4px; color: #9aa39a; }
+.score-box .big { font-size: 76px; line-height: 1.05; font-weight: bold; color: #f3f1e6; }
+.score-box.primary { border-color: #6b4a12; background: rgba(40, 30, 12, 0.94); }
+.score-box.primary .big { color: #ffaa1e; font-size: 92px; }
+.score-box .small { font-size: 11px; letter-spacing: 2px; color: #6f786f; }
+.big.bump { -webkit-animation: bump 0.35s; animation: bump 0.35s; }
+@-webkit-keyframes bump { 0% { -webkit-transform: scale(1.25); color: #fff; } 100% { -webkit-transform: scale(1); } }
+@keyframes bump { 0% { transform: scale(1.25); color: #fff; } 100% { transform: scale(1); } }
+
+.match-meta {
+  display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between;
+  -webkit-align-items: center; align-items: center; margin: 0 6px 10px;
+}
+.status-pill { font-size: 12px; letter-spacing: 3px; padding: 5px 10px; border: 1px solid #3c443d; color: #9aa39a; }
+.status-pill.live { border-color: #ff3b30; color: #ff5b4f; }
+.timer { font-size: 28px; color: #ffaa1e; letter-spacing: 2px; }
+
+/* ---------- Botones grandes ---------- */
+.pad { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.btn {
+  position: relative; cursor: pointer; text-align: center;
+  margin: 0 6px 10px; padding: 16px 10px;
+  border: 1px solid #3c443d; background: #161b17; color: #f3f1e6;
+  letter-spacing: 3px; font-weight: bold; font-size: 22px;
+  -webkit-user-select: none; user-select: none;
+  -webkit-transition: -webkit-transform 0.08s, background 0.08s; transition: transform 0.08s, background 0.08s;
+}
+.btn span { display: block; }
+.btn small { display: block; font-size: 10px; letter-spacing: 3px; font-weight: normal; color: #9aa39a; margin-top: 4px; }
+.btn.pressed { -webkit-transform: scale(0.96); transform: scale(0.96); background: #2a312b; }
+.btn.disabled { opacity: 0.35; }
+
+.pad .btn { -webkit-flex: 1 1 40%; flex: 1 1 40%; height: 120px; padding-top: 34px; }
+.btn-kill { background: #3a2a0c; border-color: #ffaa1e; color: #ffcf73; }
+.btn-kill.pressed { background: #6b4a12; }
+.btn-team { background: #0f2238; border-color: #3f7fd0; color: #a9cbff; }
+.btn-team.pressed { background: #1c3d63; }
+.btn-down { background: #330f0f; border-color: #c0392b; color: #ff9b91; font-size: 19px; }
+.btn-down.pressed { background: #5a1818; }
+.btn-undo { background: #161b17; color: #9aa39a; font-size: 19px; }
+.btn-win { background: #14351d; border-color: #3fbf62; color: #9df0b3; }
+
+.btn-match { display: block; padding: 14px; font-size: 18px; border-color: #ffaa1e; color: #ffaa1e; background: transparent; }
+.btn-match.live { border-color: #ff3b30; color: #ff5b4f; }
+
+.btn-link { cursor: pointer; color: #ffaa1e; letter-spacing: 2px; }
+.btn-link.center { text-align: center; margin-top: 14px; font-size: 13px; padding: 8px; }
+
+/* ---------- Sesión e historial ---------- */
+.session-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.session-grid > div { -webkit-flex: 1 1 45%; flex: 1 1 45%; margin-bottom: 8px; }
+.session-grid .v { font-size: 26px; }
+
+.history { list-style: none; font-size: 12px; }
+.history li {
+  display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between;
+  padding: 5px 0; border-bottom: 1px solid #1f2520; letter-spacing: 1px;
+}
+.history li.empty { color: #3f463f; letter-spacing: 3px; border: 0; -webkit-justify-content: center; justify-content: center; }
+.history .place { color: #9aa39a; width: 70px; }
+.history .place.win { color: #6fe08a; }
+.history .kills { color: #ffaa1e; }
+
+/* ---------- Franja PC dentro de combate ---------- */
+.pc-strip {
+  display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between;
+  margin: 0 6px 10px; padding: 8px 12px; border: 1px solid #262c27; background: rgba(17, 21, 18, 0.94);
+  font-size: 11px; letter-spacing: 2px; color: #6f786f;
+}
+.pc-strip b { color: #e3e1d6; font-weight: normal; margin-left: 4px; }
+
+/* ---------- Ventanas ---------- */
+.overlay {
+  display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 10;
+  background: rgba(5, 6, 5, 0.88);
+  -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+}
+.overlay.show { display: -webkit-flex; display: flex; }
+.dialog {
+  width: 82%; max-width: 520px; padding: 22px; position: relative;
+  background: #111512; border: 1px solid #3c443d; border-top: 3px solid #ffaa1e;
+}
+.dialog h3 { font-size: 14px; letter-spacing: 4px; color: #ffaa1e; font-weight: normal; margin-bottom: 12px; }
+.dialog p { font-size: 13px; color: #9aa39a; line-height: 1.5; margin-bottom: 16px; }
+.dialog input {
+  display: block; width: 100%; margin-bottom: 14px; padding: 12px; text-align: center;
+  font-family: inherit; font-size: 40px; letter-spacing: 14px; color: #f3f1e6;
+  background: #090b0a; border: 1px solid #3c443d; border-radius: 0; -webkit-appearance: none;
+}
+.dialog .btn { margin: 0; }
+.dialog-msg { margin-top: 12px; font-size: 12px; letter-spacing: 2px; color: #ff5b4f; min-height: 16px; text-align: center; }
+.place-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -6px; }
+.place-grid .btn { -webkit-flex: 1 1 40%; flex: 1 1 40%; margin: 0 6px 12px; padding: 26px 10px; }
+
+/* ---------- Horizontal ---------- */
+@media (orientation: landscape) {
+  .score-box .big { font-size: 58px; }
+  .score-box.primary .big { font-size: 66px; }
+  .pad .btn { -webkit-flex-basis: 20%; flex-basis: 20%; height: 96px; padding-top: 24px; }
+  .panel-history { display: none; }
+}

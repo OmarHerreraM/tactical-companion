@@ -1,0 +1,134 @@
+# Tactical Companion
+
+Convierte un iPad viejo (probado en un **iPad mini 1, A1432, iOS 9.3.5**) en una pantalla de acompañamiento para tu PC con estilo táctico:
+
+- **Modo PC:** CPU, GPU, RAM, disco, red, batería y temperaturas en vivo.
+- **Modo combate:** marcador de partida con botones grandes (+1 baja, bajas del equipo, racha, derribos), cronómetro, historial y estadísticas de la sesión. Se activa solo cuando abres el juego.
+
+El iPad no ejecuta nada pesado: solo muestra una página web que tu PC le sirve por la red local.
+
+> 🚧 Proyecto en desarrollo. Próximo: armas meta con accesorios (Fase 5) y notificaciones (Fase 6).
+
+---
+
+## ⚠️ Qué hace y qué NO hace
+
+| ✅ Sí | ❌ No |
+|---|---|
+| Lee contadores normales de Windows (uso de CPU/GPU, red, batería). | **No lee la memoria del juego, no inyecta nada, no modifica archivos del juego.** |
+| Detecta si el juego está abierto **solo por el nombre del proceso**. | No se conecta a servidores de Activision ni usa APIs no oficiales. |
+| Cuenta las bajas **que tú marcas** en el iPad. | No obtiene estadísticas automáticas de la partida (no existe una forma segura y permitida de hacerlo). |
+| Funciona solo dentro de tu red local. | No abre nada a internet. |
+
+Este proyecto no está afiliado, respaldado ni patrocinado por Activision ni por Call of Duty®. El diseño visual es original.
+
+---
+
+## Requisitos
+
+- **PC con Windows 10/11.** El modo PC básico (CPU/RAM/disco) también funciona en macOS y Linux, pero GPU, red, batería y la detección del juego usan Windows.
+- **[Node.js](https://nodejs.org) 18 o superior** (versión LTS recomendada). No hace falta instalar paquetes: el proyecto no tiene dependencias externas.
+- **Un iPad o cualquier tablet o teléfono** con navegador, en la **misma red** que la PC.
+- *(Opcional)* **[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)** para ver temperaturas.
+
+---
+
+## Instalación (5 minutos)
+
+### 1. Descarga el proyecto
+Con git:
+```powershell
+git clone <URL-DEL-REPO> tactical-companion
+```
+O descarga el ZIP desde GitHub y descomprímelo.
+
+### 2. Abre el puerto en el firewall (una sola vez por PC)
+Clic derecho en `scripts\setup-firewall.ps1` → **Ejecutar con PowerShell** y acepta el permiso de administrador.
+
+La regla que crea solo permite a `node.exe`, en el puerto 8787 y solo desde tu red local. Para quitarla, usa `scripts\remove-firewall.ps1`.
+
+### 3. Arranca el servidor
+Haz doble clic en **`start.cmd`**. La ventana muestra algo así:
+```
+Tactical Companion escuchando en el puerto 8787
+  Abre en el iPad:  http://192.168.1.50:8787
+  ┌──────────────────────────────────────┐
+  │  CÓDIGO DE EMPAREJAMIENTO:  482913   │
+  └──────────────────────────────────────┘
+```
+
+### 4. Empareja el iPad
+1. En Safari, abre la dirección que aparece en la ventana.
+2. Escribe el **código de 6 dígitos**. Solo se pide la primera vez.
+3. *(Recomendado)* Toca **Compartir → Añadir a pantalla de inicio** para tenerlo a pantalla completa. La app de la pantalla de inicio guarda sus datos aparte, así que te pedirá el código otra vez la primera vez que la abras.
+4. *(Opcional)* Activa **Acceso Guiado** (Ajustes → General → Accesibilidad) para dejar el iPad fijo en la app.
+
+---
+
+## Uso
+
+- **Cambiar de vista:** toca la etiqueta de modo (`EN ESPERA ⇄` / `EN COMBATE ⇄`) en la barra superior.
+- **Modo combate:**
+  - `+1 BAJA / MÍA`: tu baja. Sube tu racha y el total del equipo.
+  - `+1 BAJA / COMPAÑERO`: baja de un compañero.
+  - `ME DERRIBARON`: reinicia tu racha.
+  - `DESHACER`: revierte la última acción.
+  - `INICIAR / TERMINAR PARTIDA`: al terminar eliges el resultado (Victoria, Top 5, Top 10 u Otro) y la partida se guarda en el historial.
+  - Al tocar `+1 BAJA` sin una partida iniciada, empieza una sola.
+  - Después de 4 horas sin actividad, la sesión se reinicia automáticamente. También puedes reiniciarla con `NUEVA ⟳`.
+
+---
+
+## Configuración
+
+Copia `config.example.json` como `config.json` y edítalo:
+
+| Campo | Para qué sirve | Por defecto |
+|---|---|---|
+| `port` | Puerto del servidor | `8787` |
+| `sampleIntervalMs` | Cada cuánto se actualizan los datos (1000–10000 ms) | `2000` |
+| `gameProcesses` | Nombres de proceso (sin `.exe`) que activan el modo combate | `["cod"]` |
+| `lhmUrl` | Dirección del servidor web de LibreHardwareMonitor (solo `localhost`) | `http://127.0.0.1:8085/data.json` |
+
+Para saber el nombre del proceso de tu juego, ábrelo y ejecuta en PowerShell: `Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name`.
+
+### Temperaturas (opcional)
+1. Instala y abre LibreHardwareMonitor.
+2. Activa **Options → Remote Web Server → Run** (puerto 8085).
+3. El panel TÉRMICO se llena solo.
+
+---
+
+## Seguridad
+
+- El servidor **rechaza cualquier conexión que no venga de tu red local**.
+- **Emparejamiento:** cada dispositivo necesita el código de 6 dígitos una vez y después usa un token aleatorio de 256 bits. El servidor solo guarda el *hash* de ese token. Después de 5 códigos incorrectos, esa IP queda bloqueada 5 minutos.
+- **Datos locales:** los dispositivos emparejados y el historial de partidas se guardan en `.data/`, que **nunca se sube a git** (ver `.gitignore`). Para desemparejar todos los dispositivos, borra `.data/devices.json` y reinicia el servidor.
+- **Sin dependencias externas de npm:** no hay paquetes de terceros que auditar.
+
+Si encuentras una vulnerabilidad, por favor repórtala de forma privada (ver `SECURITY.md`, próximamente).
+
+---
+
+## Estructura
+
+```
+server/
+  index.js              servidor HTTP, rutas y canal en vivo (Server-Sent Events)
+  auth.js               emparejamiento y tokens
+  match.js              partida, sesión e historial
+  store.js              guardado local en .data/
+  config.js             configuración
+  collectors/
+    system.js           CPU, RAM, disco (multiplataforma)
+    windows.js          lanza el muestreador de Windows
+    windows-sampler.ps1 GPU, red, batería, detección del juego (solo lectura)
+    lhm.js              temperaturas vía LibreHardwareMonitor (opcional)
+public/                 interfaz del iPad (HTML/CSS/JS ES5, compatible con iOS 9)
+scripts/                firewall: crear / quitar la regla
+start.cmd               arranque con doble clic
+```
+
+## Compatibilidad del iPad
+
+La interfaz está escrita en **JavaScript ES5** con flexbox con prefijos para que funcione en Safari de iOS 9. Por eso no usa frameworks, `fetch` ni CSS Grid. En `/diag.html` hay una página de diagnóstico que muestra qué soporta tu dispositivo.

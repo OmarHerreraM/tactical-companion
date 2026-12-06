@@ -1,17 +1,27 @@
 /* Tactical Companion - HUD del iPad.
-   Solo ES5 (Safari de iOS 9): sin let/const, sin arrow functions, sin fetch. */
+   Solo ES5 (Safari de iOS 9): sin let/const, sin arrow functions, sin fetch, sin Promise. */
 (function () {
   'use strict';
 
   var SEGMENTS = 20;
   var NET_POINTS = 60;
+  var TOKEN_KEY = 'tc_token';
   var DAYS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
   var MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  var PLACE_TXT = { win: 'VICTORIA', top5: 'TOP 5', top10: 'TOP 10', other: 'OTRO' };
 
+  // ---------- Utilidades ----------
   function $(id) { return document.getElementById(id); }
   function q(el, sel) { return el.querySelector(sel); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function setText(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
+  function hasClass(el, c) { return (' ' + el.className + ' ').indexOf(' ' + c + ' ') >= 0; }
+  function toggleClass(el, c, on) {
+    var has = hasClass(el, c);
+    if (on && !has) el.className = (el.className + ' ' + c).replace(/^\s+/, '');
+    if (!on && has) el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, '');
+  }
+  function clean(s) { return String(s || '--').replace(/\(R\)|\(TM\)/g, '').replace(/\s+/g, ' ').toUpperCase(); }
 
   function fmtBytes(b) {
     if (b == null) return '--';
@@ -25,6 +35,49 @@
     var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
     return (d ? d + 'D ' : '') + pad(h) + 'H ' + pad(m) + 'M';
   }
+  function fmtDuration(ms) {
+    var t = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+    return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s);
+  }
+
+  // ---------- Token / peticiones ----------
+  var isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { localStorage.setItem(TOKEN_KEY, t); } catch (e) { /* modo privado */ } }
+
+  function api(method, url, body, cb) {
+    var r = new XMLHttpRequest();
+    r.open(method, url, true);
+    r.timeout = 5000;
+    var t = getToken();
+    if (t) r.setRequestHeader('X-TC-Token', t);
+    if (body) r.setRequestHeader('Content-Type', 'application/json');
+    r.onload = function () {
+      var data = null;
+      try { data = JSON.parse(r.responseText); } catch (e) { /* vacío */ }
+      cb(r.status, data);
+    };
+    r.onerror = r.ontimeout = function () { cb(0, null); };
+    r.send(body ? JSON.stringify(body) : null);
+  }
+
+  // ---------- Botones táctiles (sin el retraso de 300 ms de iOS) ----------
+  var lastTouch = 0;
+  function onTap(el, fn) {
+    el.addEventListener('touchstart', function () { toggleClass(el, 'pressed', true); }, false);
+    el.addEventListener('touchcancel', function () { toggleClass(el, 'pressed', false); }, false);
+    el.addEventListener('touchend', function (e) {
+      e.preventDefault();
+      toggleClass(el, 'pressed', false);
+      lastTouch = Date.now();
+      fn(el);
+    }, false);
+    el.addEventListener('click', function () {
+      if (Date.now() - lastTouch < 600) return; // ya se manejó con touchend
+      fn(el);
+    }, false);
+  }
 
   // ---------- Reloj ----------
   function tickClock() {
@@ -34,6 +87,28 @@
   }
   tickClock();
   setInterval(tickClock, 5000);
+
+  // ---------- Vista (PC / combate) ----------
+  var serverMode = 'pc';
+  var viewOverride = null;
+  var offline = true;
+
+  function applyBodyClass() {
+    var view = viewOverride || serverMode;
+    document.body.className =
+      (serverMode === 'game' ? 'mode-game' : 'mode-pc') + ' view-' + (view === 'game' ? 'game' : 'pc') + (offline ? ' offline' : '');
+    if (offline) setText($('modeText'), 'SIN SEÑAL');
+    else setText($('modeText'), serverMode === 'game' ? 'EN COMBATE' : 'EN ESPERA');
+    if (view === 'game') drawNetSoon = true;
+  }
+
+  onTap($('modeBadge'), function () {
+    var current = viewOverride || serverMode;
+    viewOverride = current === 'game' ? 'pc' : 'game';
+    if (viewOverride === serverMode) viewOverride = null;
+    applyBodyClass();
+    if ((viewOverride || serverMode) === 'pc') drawNet();
+  });
 
   // ---------- Medidores ----------
   function buildBar(gauge) {
@@ -68,21 +143,21 @@
     g.el.className = 'gauge ' + level;
   }
 
-  // ---------- Gráfica de red (canvas) ----------
+  // ---------- Gráfica de red ----------
   var rxHist = [], txHist = [];
   var canvas = $('netChart');
   var ctx = canvas.getContext('2d');
+  var drawNetSoon = false;
 
   function drawNet() {
     var w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    // Cuadrícula
     ctx.strokeStyle = 'rgba(255,255,255,0.05)';
     ctx.lineWidth = 1;
     for (var y = 0; y <= 4; y++) {
       ctx.beginPath(); ctx.moveTo(0, Math.round(y * h / 4) + 0.5); ctx.lineTo(w, Math.round(y * h / 4) + 0.5); ctx.stroke();
     }
-    var max = 1024 * 50; // mínimo 50 KB/s de escala
+    var max = 1024 * 50;
     for (var i = 0; i < rxHist.length; i++) max = Math.max(max, rxHist[i], txHist[i]);
     function line(arr, color, fill) {
       if (arr.length < 2) return;
@@ -103,37 +178,36 @@
     line(txHist, '#7fb3ff', null);
   }
 
-  // ---------- Pintar estado ----------
+  // ---------- Pintar estadísticas de PC ----------
   var lastData = 0;
+  var lastStats = null;
 
-  function render(s) {
+  function renderStats(s) {
     lastData = Date.now();
+    lastStats = s;
 
     setText($('host'), (s.host || 'ESTACIÓN').toUpperCase());
-    document.body.className = s.mode === 'game' ? 'mode-game' : 'mode-pc';
-    setText($('modeText'), s.mode === 'game' ? 'EN COMBATE' : 'EN ESPERA');
+    if (s.mode !== serverMode) { serverMode = s.mode; viewOverride = null; }
+    applyBodyClass();
 
-    var cores = s.cpu.cores ? s.cpu.cores + ' HILOS' : '';
-    setGauge('cpu', s.cpu.load, cores);
-    setGauge('gpu', s.gpu.load, s.gpu.name ? s.gpu.name.replace(/\(R\)|\(TM\)/g, '').toUpperCase() : null);
-    setGauge('mem', s.mem ? s.mem.used / s.mem.total * 100 : null,
-      s.mem ? fmtBytes(s.mem.used) + ' / ' + fmtBytes(s.mem.total) : null);
+    var memPct = s.mem ? s.mem.used / s.mem.total * 100 : null;
+    setGauge('cpu', s.cpu.load, s.cpu.cores ? s.cpu.cores + ' HILOS' : '');
+    setGauge('gpu', s.gpu.load, s.gpu.name ? clean(s.gpu.name) : null);
+    setGauge('mem', memPct, s.mem ? fmtBytes(s.mem.used) + ' / ' + fmtBytes(s.mem.total) : null);
     setGauge('disk', s.disk ? s.disk.used / s.disk.total * 100 : null,
       s.disk ? s.disk.mount + ' · ' + fmtBytes(s.disk.total - s.disk.used) + ' LIBRES' : null);
 
-    // Red
     if (s.net) {
       rxHist.push(s.net.rx); txHist.push(s.net.tx);
       if (rxHist.length > NET_POINTS) { rxHist.shift(); txHist.shift(); }
       setText($('netRx'), fmtRate(s.net.rx));
       setText($('netTx'), fmtRate(s.net.tx));
       setText($('netState'), 'ACTIVA');
-      drawNet();
+      if (hasClass(document.body, 'view-pc')) drawNet();
     } else {
       setText($('netState'), s.sources.windows ? 'CALIBRANDO' : 'SIN DATOS');
     }
 
-    // Temperaturas
     function temp(id, v) {
       var el = $(id);
       setText(el, v == null ? '--' : Math.round(v) + '°');
@@ -143,7 +217,6 @@
     temp('tGpu', s.gpu.temp);
     $('tempHint').style.display = s.sources.lhm ? 'none' : '';
 
-    // Batería
     var bp = $('batPanel');
     if (s.battery) {
       bp.className = 'panel panel-bat';
@@ -157,69 +230,223 @@
       bp.className = 'panel panel-bat hidden';
     }
 
-    // Sistema
     setText($('uptime'), fmtUptime(s.uptime));
-    setText($('cpuModel'), (s.cpu.model || '--').replace(/\(R\)|\(TM\)/g, '').toUpperCase());
-    setText($('gpuName'), (s.gpu.name || '--').replace(/\(R\)|\(TM\)/g, '').toUpperCase());
+    setText($('cpuModel'), clean(s.cpu.model));
+    setText($('gpuName'), clean(s.gpu.name));
 
-    // Cinta superior
-    var msg;
-    if (s.mode === 'game') {
-      msg = 'JUEGO DETECTADO: ' + String(s.game.process).toUpperCase() + ' · MODO COMBATE ACTIVO';
-    } else {
-      msg = 'ESTACIÓN OPERATIVA · CPU ' + Math.round(s.cpu.load) + '% · RAM ' +
-        Math.round(s.mem.used / s.mem.total * 100) + '% · SIN OPERACIONES EN CURSO';
-    }
-    setText($('ticker'), msg);
+    // Franja compacta en la vista de combate
+    setText($('xCpu'), Math.round(s.cpu.load) + '%');
+    setText($('xGpu'), s.gpu.load == null ? '--' : Math.round(s.gpu.load) + '%');
+    setText($('xRam'), memPct == null ? '--' : Math.round(memPct) + '%');
+    var t = s.cpu.temp != null ? s.cpu.temp : s.gpu.temp;
+    setText($('xTemp'), t == null ? '--' : Math.round(t) + '°');
+    setText($('xNet'), s.net ? fmtRate(s.net.rx) : '--');
 
+    updateTicker();
     var d = new Date(s.t);
     setText($('lastUpdate'), 'ACT ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
   }
 
-  function setLink(ok) {
-    var el = $('link');
-    el.className = 'link ' + (ok ? 'ok' : 'bad');
-    setText(el, ok ? '● ENLACE ACTIVO' : '● SIN ENLACE');
-    if (!ok && document.body.className.indexOf('offline') < 0) {
-      document.body.className += ' offline';
-      setText($('modeText'), 'SIN SEÑAL');
+  // ---------- Partida ----------
+  var matchState = null;
+  var clockSkew = 0; // diferencia entre el reloj del servidor y el del iPad
+
+  function bumpIfChanged(id, value) {
+    var el = $(id);
+    var txt = String(value);
+    if (el.textContent !== txt) {
+      el.textContent = txt;
+      el.className = 'big';
+      void el.offsetWidth; // reinicia la animación
+      el.className = 'big bump';
     }
   }
 
-  // ---------- Conexión: EventSource con respaldo por sondeo ----------
+  function renderMatch(m) {
+    matchState = m;
+    if (m.now) clockSkew = m.now - Date.now();
+    var g = m.match;
+
+    bumpIfChanged('mKills', g.kills);
+    bumpIfChanged('mTeamTotal', g.kills + g.teamKills);
+    bumpIfChanged('mStreak', g.streak);
+    setText($('mTeamOnly'), 'COMPAÑEROS ' + g.teamKills);
+    setText($('mBest'), 'MEJOR ' + g.bestStreak);
+    setText($('mDowns'), 'DERRIBOS ' + g.downs);
+
+    var st = $('mStatus');
+    setText(st, g.active ? '● EN PARTIDA' : 'SIN PARTIDA');
+    st.className = 'status-pill' + (g.active ? ' live' : '');
+
+    var bm = $('btnMatch');
+    setText(q(bm, 'span'), g.active ? 'TERMINAR PARTIDA' : 'INICIAR PARTIDA');
+    bm.className = 'btn btn-match' + (g.active ? ' live' : '');
+    $('btnUndo').className = 'btn btn-undo' + (m.canUndo ? '' : ' disabled');
+
+    var s = m.session;
+    setText($('sMatches'), String(s.matches));
+    setText($('sKills'), String(s.kills));
+    setText($('sAvg'), s.matches ? (s.kills / s.matches).toFixed(1) : '0.0');
+    setText($('sWins'), String(s.wins));
+
+    var html = '';
+    for (var i = 0; i < m.history.length; i++) {
+      var h = m.history[i];
+      var d = new Date(h.endedAt);
+      html += '<li><span class="place' + (h.placement === 'win' ? ' win' : '') + '">' + PLACE_TXT[h.placement] + '</span>' +
+        '<span class="kills">' + h.kills + ' B</span>' +
+        '<span>EQ ' + (h.kills + h.teamKills) + '</span>' +
+        '<span>' + fmtDuration(h.endedAt - h.startedAt) + '</span>' +
+        '<span>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></li>';
+    }
+    $('history').innerHTML = html || '<li class="empty">SIN REGISTROS</li>';
+
+    tickTimer();
+    updateTicker();
+  }
+
+  function tickTimer() {
+    if (!matchState) return;
+    var g = matchState.match;
+    setText($('mTimer'), g.active && g.startedAt ? fmtDuration(Date.now() + clockSkew - g.startedAt) : '00:00');
+  }
+  setInterval(tickTimer, 1000);
+
+  function updateTicker() {
+    var msg;
+    var g = matchState && matchState.match;
+    if (g && g.active) {
+      msg = 'PARTIDA EN CURSO · ' + g.kills + ' BAJAS · EQUIPO ' + (g.kills + g.teamKills) + ' · RACHA ' + g.streak;
+    } else if (lastStats && lastStats.game && lastStats.game.running) {
+      msg = 'JUEGO DETECTADO: ' + String(lastStats.game.process).toUpperCase() + ' · TOCA INICIAR PARTIDA O +1 BAJA';
+    } else if (lastStats) {
+      msg = 'ESTACIÓN OPERATIVA · CPU ' + Math.round(lastStats.cpu.load) + '% · RAM ' +
+        Math.round(lastStats.mem.used / lastStats.mem.total * 100) + '% · SIN OPERACIONES EN CURSO';
+    } else {
+      msg = 'ESTABLECIENDO ENLACE CON LA ESTACIÓN…';
+    }
+    setText($('ticker'), msg);
+  }
+
+  function sendAction(type, extra) {
+    var body = { type: type };
+    if (extra) for (var k in extra) body[k] = extra[k];
+    api('POST', '/api/match/action', body, function (status, data) {
+      if (status === 401) return showPair();
+      if (data && data.state) renderMatch(data.state);
+    });
+  }
+
+  var buttons = document.querySelectorAll('[data-action]');
+  for (var b = 0; b < buttons.length; b++) {
+    onTap(buttons[b], function (el) {
+      var action = el.getAttribute('data-action');
+      if (action === 'toggleMatch') {
+        if (matchState && matchState.match.active) showPlace(true);
+        else sendAction('start');
+      } else if (action === 'newSession') {
+        if (window.confirm('¿Empezar una sesión nueva? Las estadísticas de la sesión actual se reinician.')) sendAction('newSession');
+      } else if (action === 'undo') {
+        if (matchState && matchState.canUndo) sendAction('undo');
+      } else {
+        sendAction(action);
+      }
+    });
+  }
+
+  // Resultado de la partida
+  function showPlace(on) { toggleClass($('placeOverlay'), 'show', on); }
+  var places = document.querySelectorAll('[data-place]');
+  for (var p = 0; p < places.length; p++) {
+    onTap(places[p], function (el) {
+      showPlace(false);
+      sendAction('end', { placement: el.getAttribute('data-place') });
+    });
+  }
+  onTap($('placeCancel'), function () { showPlace(false); });
+
+  // ---------- Emparejamiento ----------
+  function showPair() {
+    if (es) { es.close(); es = null; }
+    toggleClass($('pairOverlay'), 'show', true);
+  }
+
+  onTap($('pairBtn'), function () {
+    var code = $('pairCode').value.replace(/\D/g, '');
+    if (code.length !== 6) { setText($('pairMsg'), 'EL CÓDIGO TIENE 6 DÍGITOS'); return; }
+    setText($('pairMsg'), 'VERIFICANDO…');
+    api('POST', '/api/pair', { code: code, label: /iPad/.test(navigator.userAgent) ? 'iPad' : 'navegador' }, function (status, data) {
+      if (status === 200 && data && data.token) {
+        setToken(data.token);
+        setText($('pairMsg'), '');
+        $('pairCode').value = '';
+        $('pairCode').blur();
+        toggleClass($('pairOverlay'), 'show', false);
+        connect();
+      } else if (status === 429) {
+        setText($('pairMsg'), 'DEMASIADOS INTENTOS. ESPERA ' + (data && data.retryInSec || 300) + ' S');
+      } else {
+        setText($('pairMsg'), 'CÓDIGO INCORRECTO');
+      }
+    });
+  });
+
+  // ---------- Conexión ----------
   var es = null;
   var pollTimer = null;
 
-  function handle(text) {
-    try { render(JSON.parse(text)); setLink(true); } catch (e) { /* ignora mensajes rotos */ }
+  function setLink(ok) {
+    offline = !ok;
+    var el = $('link');
+    el.className = 'link ' + (ok ? 'ok' : 'bad');
+    setText(el, ok ? '● ENLACE ACTIVO' : '● SIN ENLACE');
+    applyBodyClass();
+  }
+
+  function parse(text, fn) {
+    try { fn(JSON.parse(text)); setLink(true); } catch (e) { /* mensaje roto */ }
   }
 
   function startPolling() {
     if (pollTimer) return;
     pollTimer = setInterval(function () {
-      var r = new XMLHttpRequest();
-      r.open('GET', '/api/stats?_=' + Date.now(), true);
-      r.timeout = 4000;
-      r.onload = function () { if (r.status === 200) handle(r.responseText); };
-      r.send();
+      api('GET', '/api/stats?_=' + Date.now(), null, function (status, data) {
+        if (status === 401) return showPair();
+        if (status === 200 && data) { renderStats(data); setLink(true); }
+      });
+      api('GET', '/api/match?_=' + Date.now(), null, function (status, data) {
+        if (status === 200 && data) renderMatch(data);
+      });
     }, 2000);
   }
 
   function connect() {
+    if (es) { es.close(); es = null; }
     if (!window.EventSource) { startPolling(); return; }
-    es = new EventSource('/api/stream');
-    es.addEventListener('stats', function (e) { handle(e.data); }, false);
-    es.onerror = function () { setLink(false); }; // EventSource reintenta solo
+    var t = getToken();
+    es = new EventSource('/api/stream' + (t ? '?k=' + t : ''));
+    es.addEventListener('stats', function (e) { parse(e.data, renderStats); }, false);
+    es.addEventListener('match', function (e) { parse(e.data, renderMatch); }, false);
+    es.onerror = function () {
+      setLink(false);
+      // ¿Se cayó la red o el servidor ya no reconoce este dispositivo?
+      api('GET', '/api/ping?_=' + Date.now(), null, function (status, data) {
+        if (status === 200 && data && !data.paired) showPair();
+      });
+    };
   }
 
-  // Vigía: si pasan 8 s sin datos, se marca sin enlace; a los 20 s se reabre la conexión.
+  // Vigía: 8 s sin datos = sin enlace; 20 s = reabrir la conexión.
   setInterval(function () {
     var idle = Date.now() - lastData;
     if (lastData && idle > 8000) setLink(false);
-    if (es && idle > 20000) {
-      es.close(); lastData = Date.now() - 9000; connect();
-    }
+    if (es && lastData && idle > 20000) { lastData = Date.now() - 9000; connect(); }
   }, 4000);
 
-  connect();
+  // Arranque: comprobar si este dispositivo ya está emparejado.
+  api('GET', '/api/ping?_=' + Date.now(), null, function (status, data) {
+    if (status === 200 && data && (data.paired || isLocal)) connect();
+    else if (status === 200) showPair();
+    else { setLink(false); setTimeout(function () { location.reload(); }, 5000); }
+  });
 })();

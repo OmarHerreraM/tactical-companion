@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="Tactical HUD">
 <title>Tactical Companion</title>
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="combat.css">
 </head>
-<body class="mode-pc">
+<body class="mode-pc view-pc">
 
   <header class="topbar">
     <div class="brand">
@@ -19,7 +20,7 @@
         <div class="sub">TACTICAL COMPANION</div>
       </div>
     </div>
-    <div class="mode-badge" id="modeBadge"><span class="dot"></span><span id="modeText">EN ESPERA</span></div>
+    <div class="mode-badge" id="modeBadge" role="button"><span class="dot"></span><span id="modeText">EN ESPERA</span><span class="swap">⇄</span></div>
     <div class="time">
       <div class="clock" id="clock">--:--</div>
       <div class="date" id="date">---</div>
@@ -28,8 +29,8 @@
 
   <div class="ticker"><span id="ticker">ESTABLECIENDO ENLACE CON LA ESTACIÓN…</span></div>
 
-  <main>
-    <!-- Medidores principales -->
+  <!-- ================= VISTA PC ================= -->
+  <main id="view-pc" class="view">
     <section class="gauges">
       <div class="gauge" id="g-cpu">
         <div class="g-head"><span class="g-label">CPU</span><span class="g-code">01</span></div>
@@ -102,10 +103,93 @@
     </section>
   </main>
 
+  <!-- ================= VISTA COMBATE ================= -->
+  <main id="view-game" class="view">
+    <section class="score">
+      <div class="score-box primary">
+        <div class="k">MIS BAJAS</div>
+        <div class="big" id="mKills">0</div>
+        <div class="small" id="mDowns">DERRIBOS 0</div>
+      </div>
+      <div class="score-box">
+        <div class="k">EQUIPO TOTAL</div>
+        <div class="big" id="mTeamTotal">0</div>
+        <div class="small" id="mTeamOnly">COMPAÑEROS 0</div>
+      </div>
+      <div class="score-box">
+        <div class="k">RACHA</div>
+        <div class="big" id="mStreak">0</div>
+        <div class="small" id="mBest">MEJOR 0</div>
+      </div>
+    </section>
+
+    <div class="match-meta">
+      <span class="status-pill" id="mStatus">SIN PARTIDA</span>
+      <span class="timer" id="mTimer">00:00</span>
+    </div>
+
+    <section class="pad">
+      <div class="btn btn-kill" data-action="kill" role="button"><span>+1 BAJA</span><small>MÍA</small></div>
+      <div class="btn btn-team" data-action="teamKill" role="button"><span>+1 BAJA</span><small>COMPAÑERO</small></div>
+      <div class="btn btn-down" data-action="down" role="button"><span>ME DERRIBARON</span><small>REINICIA RACHA</small></div>
+      <div class="btn btn-undo" data-action="undo" role="button" id="btnUndo"><span>DESHACER</span><small>ÚLTIMA ACCIÓN</small></div>
+    </section>
+
+    <div class="btn btn-match" data-action="toggleMatch" role="button" id="btnMatch"><span>INICIAR PARTIDA</span></div>
+
+    <section class="row">
+      <div class="panel panel-session">
+        <h2><span>// SESIÓN</span><span class="h-right btn-link" data-action="newSession" role="button">NUEVA ⟳</span></h2>
+        <div class="session-grid">
+          <div><div class="k">PARTIDAS</div><div class="v" id="sMatches">0</div></div>
+          <div><div class="k">BAJAS</div><div class="v" id="sKills">0</div></div>
+          <div><div class="k">PROM / PARTIDA</div><div class="v" id="sAvg">0.0</div></div>
+          <div><div class="k">VICTORIAS</div><div class="v" id="sWins">0</div></div>
+        </div>
+      </div>
+      <div class="panel panel-history">
+        <h2><span>// ÚLTIMAS PARTIDAS</span></h2>
+        <ol class="history" id="history"><li class="empty">SIN REGISTROS</li></ol>
+      </div>
+    </section>
+
+    <section class="pc-strip">
+      <span>CPU <b id="xCpu">--</b></span>
+      <span>GPU <b id="xGpu">--</b></span>
+      <span>RAM <b id="xRam">--</b></span>
+      <span>TEMP <b id="xTemp">--</b></span>
+      <span>RED <b id="xNet">--</b></span>
+    </section>
+  </main>
+
   <footer class="footer">
     <span id="link" class="link bad">● SIN ENLACE</span>
     <span id="lastUpdate">--</span>
   </footer>
+
+  <!-- ================= Ventanas ================= -->
+  <div class="overlay" id="pairOverlay">
+    <div class="dialog">
+      <h3>// EMPAREJAR DISPOSITIVO</h3>
+      <p>Escribe el código de 6 dígitos que aparece en la ventana del servidor en tu PC.</p>
+      <input id="pairCode" type="tel" maxlength="6" autocomplete="off" placeholder="000000">
+      <div class="btn btn-kill" id="pairBtn" role="button"><span>EMPAREJAR</span></div>
+      <div class="dialog-msg" id="pairMsg"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="placeOverlay">
+    <div class="dialog">
+      <h3>// RESULTADO DE LA PARTIDA</h3>
+      <div class="place-grid">
+        <div class="btn btn-win" data-place="win" role="button"><span>VICTORIA</span></div>
+        <div class="btn btn-team" data-place="top5" role="button"><span>TOP 5</span></div>
+        <div class="btn btn-team" data-place="top10" role="button"><span>TOP 10</span></div>
+        <div class="btn btn-undo" data-place="other" role="button"><span>OTRO</span></div>
+      </div>
+      <div class="btn-link center" id="placeCancel" role="button">CANCELAR</div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

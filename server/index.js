@@ -13,6 +13,8 @@ const cfg = require('./config');
 const system = require('./collectors/system');
 const windows = require('./collectors/windows');
 const lhm = require('./collectors/lhm');
+const auth = require('./auth');
+const match = require('./match');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MAX_STREAM_CLIENTS = 8;
@@ -111,11 +113,12 @@ function buildState(sys) {
   }
 
   const gameProcess = win ? win.game : null;
+  const matchActive = match.get().match.active;
 
   return {
     t: Date.now(),
     host: sys.host,
-    mode: gameProcess ? 'game' : 'pc',
+    mode: gameProcess || matchActive ? 'game' : 'pc',
     game: { running: !!gameProcess, process: gameProcess || null },
     cpu: {
       load: sys.cpu.load,
@@ -160,6 +163,7 @@ function openStream(req, res) {
   res.write(':' + new Array(2049).join(' ') + '\n');
   res.write('retry: 3000\n\n');
   if (state) res.write('event: stats\ndata: ' + JSON.stringify(state) + '\n\n');
+  res.write('event: match\ndata: ' + JSON.stringify(match.get()) + '\n\n');
   streams.add(res);
   req.on('close', function () { streams.delete(res); });
 }
@@ -190,8 +194,26 @@ const server = http.createServer(function (req, res) {
     console.log('[REQ] ' + req.method + ' ' + req.url + ' desde ' + remote.replace(/^::ffff:/, ''));
   }
 
+  // ----- Rutas públicas (dentro de la LAN) -----
+
   if (req.method === 'GET' && route === '/api/ping') {
-    return sendJson(res, 200, { ok: true, server: os.hostname(), time: Date.now() });
+    return sendJson(res, 200, { ok: true, server: os.hostname(), time: Date.now(), paired: auth.isAuthorized(req) });
+  }
+
+  if (req.method === 'POST' && route === '/api/pair') {
+    return readBody(req, 512, function (body) {
+      let p = {};
+      try { p = JSON.parse(body); } catch (e) { /* cuerpo inválido */ }
+      const result = auth.pair(remote.replace(/^::ffff:/, ''), String(p.code || ''), p.label);
+      if (result.ok) console.log('[EMPAREJADO] nuevo dispositivo desde ' + remote.replace(/^::ffff:/, ''));
+      sendJson(res, result.ok ? 200 : (result.retryInSec ? 429 : 401), result);
+    });
+  }
+
+  // ----- Rutas protegidas: requieren dispositivo emparejado -----
+
+  if (route.indexOf('/api/') === 0 && route !== '/api/device-report' && !auth.isAuthorized(req)) {
+    return sendJson(res, 401, { ok: false, error: 'no emparejado' });
   }
 
   if (req.method === 'GET' && route === '/api/stats') {
@@ -200,6 +222,25 @@ const server = http.createServer(function (req, res) {
 
   if (req.method === 'GET' && route === '/api/stream') {
     return openStream(req, res);
+  }
+
+  if (req.method === 'GET' && route === '/api/match') {
+    return sendJson(res, 200, match.get());
+  }
+
+  if (req.method === 'POST' && route === '/api/match/action') {
+    return readBody(req, 512, function (body) {
+      let a = null;
+      try { a = JSON.parse(body); } catch (e) { /* cuerpo inválido */ }
+      if (!a || typeof a.type !== 'string') return sendJson(res, 400, { ok: false });
+      const changed = match.apply({ type: a.type, placement: a.placement });
+      const m = match.get();
+      if (changed) {
+        broadcast('match', m);
+        if (state) { state.mode = state.game.running || m.match.active ? 'game' : 'pc'; broadcast('stats', state); }
+      }
+      sendJson(res, changed ? 200 : 400, { ok: changed, state: m });
+    });
   }
 
   if (req.method === 'POST' && route === '/api/device-report') {
@@ -232,6 +273,11 @@ server.listen(cfg.port, '0.0.0.0', function () {
     console.log('  Abre en el iPad:  http://' + ip + ':' + cfg.port);
   });
   console.log('  Procesos de juego vigilados: ' + (cfg.gameProcesses.join(', ') || '(ninguno)'));
+  console.log('');
+  console.log('  ┌──────────────────────────────────────┐');
+  console.log('  │  CÓDIGO DE EMPAREJAMIENTO:  ' + auth.pairingCode + '   │');
+  console.log('  └──────────────────────────────────────┘');
+  console.log('  Dispositivos emparejados: ' + auth.deviceCount());
 });
 
 function shutdown() {

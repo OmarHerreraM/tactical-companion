@@ -9,6 +9,7 @@
 <title>Tactical Companion</title>
 <link rel="stylesheet" href="hud.css">
 <link rel="stylesheet" href="combat.css">
+<link rel="stylesheet" href="arsenal.css">
 </head>
 <body class="mode-pc view-pc">
 
@@ -20,6 +21,7 @@
         <div class="sub">TACTICAL COMPANION</div>
       </div>
     </div>
+    <div class="nav-btn" id="navArsenal" role="button">▤ ARSENAL</div>
     <div class="mode-badge" id="modeBadge" role="button"><span class="dot"></span><span id="modeText">EN ESPERA</span><span class="swap">⇄</span></div>
     <div class="time">
       <div class="clock" id="clock">--:--</div>
@@ -160,6 +162,24 @@
       <span>TEMP <b id="xTemp">--</b></span>
       <span>RED <b id="xNet">--</b></span>
     </section>
+  </main>
+
+  <!-- ================= VISTA ARSENAL ================= -->
+  <main id="view-arsenal" class="view">
+    <div class="arsenal-head">
+      <div class="filters" id="filters">
+        <div class="chip on" data-role="all" role="button">TODAS</div>
+        <div class="chip" data-role="long" role="button">LARGO</div>
+        <div class="chip" data-role="close" role="button">CORTO</div>
+        <div class="chip" data-role="sniper" role="button">FRANCO</div>
+        <div class="chip" data-role="support" role="button">APOYO</div>
+      </div>
+    </div>
+    <div class="arsenal-body">
+      <div class="weapon-list" id="weaponList"><div class="empty">CARGANDO ARSENAL…</div></div>
+      <div class="weapon-detail" id="weaponDetail"><div class="empty">ELIGE UN ARMA</div></div>
+    </div>
+    <div class="meta-info" id="metaInfo">--</div>
   </main>
 
   <footer class="footer">

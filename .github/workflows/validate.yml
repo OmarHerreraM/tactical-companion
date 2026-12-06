@@ -1,0 +1,22 @@
+name: Validar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sintaxis de todo el JavaScript
+        run: for f in server/*.js server/collectors/*.js public/*.js scripts/*.js; do node --check "$f"; done
+      - name: Validar data/meta.json
+        run: node scripts/validate-meta.js

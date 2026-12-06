@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "game": "Warzone",
+  "season": "Temporada 1 Recargada",
+  "updated": "2026-12-06",
+  "notes": "Consenso de varias fuentes públicas. Cuando las fuentes no coinciden en un accesorio, se eligió el que más se repite y se marca el nivel de acuerdo. Nombres de armas y accesorios tal como aparecen en el juego.",
+  "sources": [
+    { "id": "botlobbies", "name": "BotLobbies (datos de WZStats)", "url": "https://botlobbies.com/warzone-meta", "checked": "2026-12-06" },
+    { "id": "codmunity", "name": "Codmunity", "url": "https://codmunity.gg/", "checked": "2026-12-06" },
+    { "id": "wzlab", "name": "WZLAB", "url": "https://wzlab.org/", "checked": "2026-12-06" },
+    { "id": "warzoneloadout", "name": "WarzoneLoadout.games", "url": "https://warzoneloadout.games/warzone-meta", "checked": "2026-12-06" }
+  ],
+  "weapons": [
+    {
+      "id": "axion",
+      "name": "Axion",
+      "type": "Fusil de asalto",
+      "role": "long",
+      "tier": "S",
+      "rank": 1,
+      "pickRate": 23.2,
+      "ttkMs": 595,
+      "agreement": "media",
+      "note": "Número 1 de largo alcance en las 4 fuentes. Óptica, bocacha, cañón y cargador coinciden; el quinto accesorio varía.",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Largo alcance",
+          "attachments": [
+            { "slot": "Óptica", "name": "Locus PX3 Canted" },
+            { "slot": "Bocacha", "name": "FSS IS300" },
+            { "slot": "Cañón", "name": "Cronen DC-Forge 40" },
+            { "slot": "Cargador", "name": "100 Round Drum" },
+            { "slot": "Culata", "name": "TA Harrow Stock" }
+          ]
+        },
+        {
+          "label": "Alternativa",
+          "attachments": [
+            { "slot": "Óptica", "name": "Locus PX3 Canted" },
+            { "slot": "Bocacha", "name": "FSS IS300" },
+            { "slot": "Cañón", "name": "SA DMN-L 30\"" },
+            { "slot": "Bajo cañón", "name": "FSS Fireline Grip" },
+            { "slot": "Cargador", "name": "100 Round Drum" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "csg-35",
+      "name": "CSG-35",
+      "type": "Subfusil",
+      "role": "close",
+      "tier": "S",
+      "rank": 1,
+      "pickRate": 13.2,
+      "ttkMs": 550,
+      "agreement": "alta",
+      "note": "El subfusil más usado. Cargador, empuñadura y culata coinciden en 3 fuentes.",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Corto alcance",
+          "attachments": [
+            { "slot": "Bocacha", "name": "EXP Forage-Hvy" },
+            { "slot": "Cargador", "name": "40 Round Mag" },
+            { "slot": "Láser", "name": "SA Laz-500" },
+            { "slot": "Empuñadura trasera", "name": "Matuzek Fire-Pro" },
+            { "slot": "Culata", "name": "XRK Slight Stock" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ppsh-41",
+      "name": "PPSh-41",
+      "type": "Subfusil",
+      "role": "close",
+      "tier": "S",
+      "rank": 2,
+      "pickRate": 4.7,
+      "ttkMs": 578,
+      "agreement": "media",
+      "note": "Culata y láser coinciden; el resto varía entre fuentes.",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Corto alcance",
+          "attachments": [
+            { "slot": "Óptica", "name": "SZ Prima-4 Dot" },
+            { "slot": "Cañón", "name": "Hanbit Chimmuk-Intr" },
+            { "slot": "Láser", "name": "Schlager Visiv-5" },
+            { "slot": "Culata", "name": "MT-L5 Jinhwa" },
+            { "slot": "Bajo cañón", "name": "FSS Tac90 Grip" }
+          ]
+        },
+        {
+          "label": "Alternativa",
+          "attachments": [
+            { "slot": "Bocacha", "name": "FTAC Silent Recon" },
+            { "slot": "Cañón", "name": "Hanbit RDR-Tiger 50" },
+            { "slot": "Cargador", "name": "53 Round Mag" },
+            { "slot": "Culata", "name": "MT-L5 Jinhwa" },
+            { "slot": "Láser", "name": "Schlager Visiv-5" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kg-7-vulcan",
+      "name": "KG-7 Vulcan",
+      "type": "Francotirador",
+      "role": "sniper",
+      "tier": "S",
+      "rank": 1,
+      "pickRate": 4.5,
+      "agreement": "alta",
+      "note": "Mata de un tiro a la cabeza hasta unos 87 m según Codmunity.",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Francotirador",
+          "attachments": [
+            { "slot": "Bocacha", "name": "Gauge-12 Mono" },
+            { "slot": "Cañón", "name": "Haebang RMT762 29\"" },
+            { "slot": "Culata", "name": "TT G76-RP Stock" },
+            { "slot": "Cerrojo", "name": "KT76 Light Bolt" },
+            { "slot": "Munición", "name": "7.62x54mmR High Velocity" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mosin-nagant",
+      "name": "Mosin-Nagant",
+      "type": "Tirador",
+      "role": "sniper",
+      "tier": "A",
+      "rank": 2,
+      "pickRate": 2.6,
+      "agreement": "alta",
+      "note": "Las 3 fuentes con accesorios coinciden exactamente.",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Francotirador",
+          "attachments": [
+            { "slot": "Óptica", "name": "Schlager 7x" },
+            { "slot": "Bocacha", "name": "FTAC Silent Recon" },
+            { "slot": "Cañón", "name": "Mosin K025 Barrel" },
+            { "slot": "Láser", "name": "XRK Clutch-LS" },
+            { "slot": "Munición", "name": "7.62x54mmR High Velocity" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "han-86",
+      "name": "HAN 86",
+      "type": "Fusil de asalto",
+      "role": "long",
+      "tier": "A",
+      "rank": 2,
+      "pickRate": 3.4,
+      "ttkMs": 648,
+      "agreement": "alta",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Largo alcance",
+          "attachments": [
+            { "slot": "Óptica", "name": "Locus PX3 Canted" },
+            { "slot": "Bocacha", "name": "FSS IS300" },
+            { "slot": "Cañón", "name": "Hanbit Lightning-7 465mm" },
+            { "slot": "Cargador", "name": "60 Round Drum" },
+            { "slot": "Munición", "name": "5.56 NATO High Velocity" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wz55-striga",
+      "name": "WZ.55 Striga",
+      "type": "Subfusil",
+      "role": "close",
+      "tier": "A",
+      "rank": 3,
+      "pickRate": 1.8,
+      "agreement": "media",
+      "note": "Recibió un nerf reciente. Cañón y cargador coinciden.",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Corto alcance",
+          "attachments": [
+            { "slot": "Bocacha", "name": "RX-5 Overstrike" },
+            { "slot": "Cañón", "name": "GW Sender 500" },
+            { "slot": "Cargador", "name": "50 Round Drum Mag" },
+            { "slot": "Láser", "name": "Schlager Visiv-5" },
+            { "slot": "Culata", "name": "EXP Narrow-Lite" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "patriot-xmr",
+      "name": "Patriot XMR",
+      "type": "Fusil de asalto",
+      "role": "long",
+      "tier": "A",
+      "rank": 3,
+      "pickRate": 3.7,
+      "agreement": "baja",
+      "note": "Subió de nivel esta semana. Accesorios de una sola fuente.",
+      "sources": ["codmunity", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Largo alcance",
+          "attachments": [
+            { "slot": "Óptica", "name": "Cronen R808" },
+            { "slot": "Bocacha", "name": "EXP Undertow Gen. 2" },
+            { "slot": "Cañón", "name": "SO 898F 19\"" },
+            { "slot": "Cargador", "name": "50 Round Drum Mag" },
+            { "slot": "Culata", "name": "Hanbit B56T-L9" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kastov-762",
+      "name": "Kastov 762",
+      "type": "Fusil de asalto",
+      "role": "long",
+      "tier": "A",
+      "rank": 4,
+      "agreement": "baja",
+      "note": "Subió a meta esta semana en Codmunity. Accesorios de una sola fuente.",
+      "sources": ["codmunity", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Largo alcance",
+          "attachments": [
+            { "slot": "Óptica", "name": "Cronen R808" },
+            { "slot": "Bocacha", "name": "Gauge-12 Mono" },
+            { "slot": "Cañón", "name": "BCS-K 589mm Barrel" },
+            { "slot": "Cargador", "name": "45 Round Mag 7.62" },
+            { "slot": "Culata", "name": "Hanbit Blitz v.9" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vel-46",
+      "name": "VEL 46",
+      "type": "Subfusil",
+      "role": "support",
+      "tier": "A",
+      "rank": 1,
+      "pickRate": 0.5,
+      "ttkMs": 567,
+      "agreement": "baja",
+      "note": "Para acompañar a un francotirador. Recibió un nerf reciente.",
+      "sources": ["codmunity", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Apoyo",
+          "attachments": [
+            { "slot": "Bocacha", "name": "XRK Herder 40" },
+            { "slot": "Cañón", "name": "VB-46 Series 11" },
+            { "slot": "Cargador", "name": "60 Round Drum" },
+            { "slot": "Empuñadura trasera", "name": "V46 R-Skel Grip" },
+            { "slot": "Munición", "name": "4.6x30mm High Velocity" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m4",
+      "name": "M4",
+      "type": "Fusil de asalto",
+      "role": "support",
+      "tier": "A",
+      "rank": 2,
+      "pickRate": 0.4,
+      "ttkMs": 602,
+      "agreement": "baja",
+      "sources": ["codmunity", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Apoyo",
+          "attachments": [
+            { "slot": "Óptica", "name": "ZLR Type C" },
+            { "slot": "Bocacha", "name": "XRK Mil-Tac Suppressor" },
+            { "slot": "Bajo cañón", "name": "Hurricane Grip" },
+            { "slot": "Culata", "name": "Hurricane Stock" },
+            { "slot": "Láser", "name": "SA Laz-500" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cronen-osprey",
+      "name": "Cronen Osprey",
+      "type": "Fusil de asalto",
+      "role": "long",
+      "tier": "B",
+      "rank": 5,
+      "pickRate": 2.1,
+      "agreement": "media",
+      "note": "Recibió un nerf reciente y va a la baja.",
+      "sources": ["botlobbies", "codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Largo alcance",
+          "attachments": [
+            { "slot": "Óptica", "name": "Locus PX3 Canted" },
+            { "slot": "Bocacha", "name": "FSS IS300" },
+            { "slot": "Cañón", "name": "IO-556 Tac 18\"" },
+            { "slot": "Cargador", "name": "60 Round Mag" },
+            { "slot": "Bajo cañón", "name": "FSS Fireline Grip" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iso-nightshade",
+      "name": "ISO Nightshade",
+      "type": "Subfusil",
+      "role": "close",
+      "tier": "B",
+      "rank": 4,
+      "pickRate": 1.8,
+      "agreement": "baja",
+      "note": "Las fuentes no coinciden en los accesorios. Recibió un nerf reciente.",
+      "sources": ["codmunity", "wzlab", "warzoneloadout"],
+      "builds": [
+        {
+          "label": "Corto alcance",
+          "attachments": [
+            { "slot": "Cañón", "name": "ZLR Mag-Z 9\"" },
+            { "slot": "Cargador", "name": "40 Round Mag" },
+            { "slot": "Empuñadura trasera", "name": "Demo STP-1" },
+            { "slot": "Culata", "name": "EXP G2-44 Stock" },
+            { "slot": "Munición", "name": "9mm Parabellum High Velocity" }
+          ]
+        },
+        {
+          "label": "Alternativa",
+          "attachments": [
+            { "slot": "Láser", "name": "XRK Clutch-LS" },
+            { "slot": "Bajo cañón", "name": "FSS Tac90 Grip" },
+            { "slot": "Bocacha", "name": "XRK Herder 40" },
+            { "slot": "Cañón", "name": "RT Outride-X 8\"" },
+            { "slot": "Cargador", "name": "50 Round Drum Mag" }
+          ]
+        }
+      ]
+    }
+  ]
+}

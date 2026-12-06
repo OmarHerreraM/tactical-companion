@@ -1,0 +1,99 @@
+/* Tactical Companion - vista Arsenal (armas meta). Compatible con Safari de iOS 9. */
+
+.view-arsenal #view-arsenal {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+}
+
+.nav-btn {
+  cursor: pointer; margin-right: 10px; padding: 7px 12px;
+  border: 1px solid #3c443d; color: #9aa39a; font-size: 12px; letter-spacing: 3px;
+}
+.view-arsenal .nav-btn { border-color: #ffaa1e; color: #090b0a; background: #ffaa1e; }
+
+/* Filtros */
+.arsenal-head { margin: 0 6px 10px; }
+.filters { display: -webkit-flex; display: flex; }
+.chip {
+  -webkit-flex: 1; flex: 1; cursor: pointer; text-align: center;
+  padding: 10px 4px; margin-right: 6px; font-size: 12px; letter-spacing: 3px;
+  border: 1px solid #3c443d; color: #9aa39a; background: #111512;
+}
+.chip:last-child { margin-right: 0; }
+.chip.on { border-color: #ffaa1e; color: #ffaa1e; background: rgba(255, 170, 30, 0.1); }
+
+/* Cuerpo: lista + detalle */
+.arsenal-body {
+  -webkit-flex: 1; flex: 1; min-height: 0;
+  display: -webkit-flex; display: flex; margin: 0 6px;
+}
+.weapon-list, .weapon-detail {
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.weapon-list { width: 270px; margin-right: 10px; }
+.weapon-detail {
+  -webkit-flex: 1; flex: 1; position: relative;
+  background: rgba(17, 21, 18, 0.94); border: 1px solid #262c27; padding: 14px 16px;
+}
+.weapon-detail:before {
+  content: ""; position: absolute; left: -1px; top: -1px; width: 14px; height: 14px;
+  border-left: 2px solid #ffaa1e; border-top: 2px solid #ffaa1e;
+}
+.empty { color: #3f463f; letter-spacing: 4px; font-size: 12px; text-align: center; padding: 30px 0; }
+
+/* Tarjetas de arma */
+.w-card {
+  cursor: pointer; position: relative;
+  display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  padding: 10px 10px 10px 0; margin-bottom: 6px;
+  background: #111512; border: 1px solid #262c27;
+}
+.w-card.sel { border-color: #ffaa1e; background: rgba(255, 170, 30, 0.08); }
+.w-card.pressed { background: #2a312b; }
+.w-tier {
+  width: 34px; text-align: center; font-size: 20px; font-weight: bold; margin-right: 8px;
+}
+.tier-S { color: #ffaa1e; }
+.tier-A { color: #6fe08a; }
+.tier-B { color: #7fb3ff; }
+.tier-C { color: #9aa39a; }
+.w-name { font-size: 15px; color: #f3f1e6; letter-spacing: 1px; font-weight: bold; }
+.w-type { font-size: 10px; color: #6f786f; letter-spacing: 2px; margin-top: 2px; }
+.w-rank { margin-left: auto; font-size: 11px; color: #4f574f; letter-spacing: 1px; }
+
+/* Detalle */
+.d-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 4px; }
+.d-tier {
+  font-size: 30px; font-weight: bold; width: 54px; height: 54px; line-height: 50px; text-align: center;
+  border: 2px solid currentColor; margin-right: 14px;
+}
+.d-name { font-size: 30px; color: #f3f1e6; font-weight: bold; letter-spacing: 1px; line-height: 1.1; }
+.d-sub { font-size: 11px; color: #9aa39a; letter-spacing: 3px; margin-top: 4px; }
+
+.d-stats { display: -webkit-flex; display: flex; margin: 14px 0; border-top: 1px solid #262c27; border-bottom: 1px solid #262c27; }
+.d-stats > div { -webkit-flex: 1; flex: 1; padding: 8px 0; }
+.d-stats .v { font-size: 22px; }
+.agree-alta { color: #6fe08a; }
+.agree-media { color: #ffaa1e; }
+.agree-baja { color: #ff7a6b; }
+
+.build-tabs { display: -webkit-flex; display: flex; margin-bottom: 10px; }
+.build-tabs .chip { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 8px 14px; }
+
+.att { list-style: none; }
+.att li {
+  display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  padding: 11px 0; border-bottom: 1px solid #1f2520;
+}
+.att .n { width: 30px; color: #ffaa1e; font-size: 12px; }
+.att .slot { width: 150px; font-size: 11px; letter-spacing: 2px; color: #6f786f; text-transform: uppercase; }
+.att .name { -webkit-flex: 1; flex: 1; font-size: 17px; color: #f3f1e6; }
+
+.d-note { margin-top: 14px; font-size: 12px; color: #9aa39a; line-height: 1.5; border-left: 2px solid #3c443d; padding-left: 10px; }
+.d-src { margin-top: 12px; font-size: 10px; color: #4f574f; letter-spacing: 1px; line-height: 1.5; }
+
+.meta-info { margin: 8px 6px 4px; font-size: 10px; letter-spacing: 2px; color: #4f574f; }
+
+@media (orientation: landscape) {
+  .weapon-list { width: 300px; }
+}

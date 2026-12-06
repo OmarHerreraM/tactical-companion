@@ -95,8 +95,9 @@
 
   function applyBodyClass() {
     var view = viewOverride || serverMode;
+    if (view !== 'game' && view !== 'arsenal') view = 'pc';
     document.body.className =
-      (serverMode === 'game' ? 'mode-game' : 'mode-pc') + ' view-' + (view === 'game' ? 'game' : 'pc') + (offline ? ' offline' : '');
+      (serverMode === 'game' ? 'mode-game' : 'mode-pc') + ' view-' + view + (offline ? ' offline' : '');
     if (offline) setText($('modeText'), 'SIN SEÑAL');
     else setText($('modeText'), serverMode === 'game' ? 'EN COMBATE' : 'EN ESPERA');
     if (view === 'game') drawNetSoon = true;
@@ -104,10 +105,19 @@
 
   onTap($('modeBadge'), function () {
     var current = viewOverride || serverMode;
-    viewOverride = current === 'game' ? 'pc' : 'game';
-    if (viewOverride === serverMode) viewOverride = null;
+    if (current === 'arsenal') viewOverride = null;
+    else {
+      viewOverride = current === 'game' ? 'pc' : 'game';
+      if (viewOverride === serverMode) viewOverride = null;
+    }
     applyBodyClass();
     if ((viewOverride || serverMode) === 'pc') drawNet();
+  });
+
+  onTap($('navArsenal'), function () {
+    viewOverride = viewOverride === 'arsenal' ? null : 'arsenal';
+    applyBodyClass();
+    if (!viewOverride && serverMode === 'pc') drawNet();
   });
 
   // ---------- Medidores ----------
@@ -187,7 +197,7 @@
     lastStats = s;
 
     setText($('host'), (s.host || 'ESTACIÓN').toUpperCase());
-    if (s.mode !== serverMode) { serverMode = s.mode; viewOverride = null; }
+    if (s.mode !== serverMode) { serverMode = s.mode; if (viewOverride !== 'arsenal') viewOverride = null; }
     applyBodyClass();
 
     var memPct = s.mem ? s.mem.used / s.mem.total * 100 : null;
@@ -365,6 +375,127 @@
   }
   onTap($('placeCancel'), function () { showPlace(false); });
 
+  // ---------- Arsenal (armas meta) ----------
+  var ROLE_TXT = { long: 'LARGO ALCANCE', close: 'CORTO ALCANCE', sniper: 'FRANCOTIRADOR', support: 'APOYO DE FRANCO' };
+  var TIER_ORDER = { S: 0, A: 1, B: 2, C: 3 };
+  var metaData = null;
+  var roleFilter = 'all';
+  var selectedId = null;
+  var selectedBuild = 0;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function weaponById(id) {
+    if (!metaData) return null;
+    for (var i = 0; i < metaData.weapons.length; i++) if (metaData.weapons[i].id === id) return metaData.weapons[i];
+    return null;
+  }
+
+  function renderWeaponList() {
+    var list = $('weaponList');
+    if (!metaData) { list.innerHTML = '<div class="empty">SIN DATOS DEL META</div>'; return; }
+    var ws = metaData.weapons.filter(function (w) { return roleFilter === 'all' || w.role === roleFilter; });
+    ws.sort(function (a, b) {
+      return (TIER_ORDER[a.tier] - TIER_ORDER[b.tier]) || ((b.pickRate || 0) - (a.pickRate || 0)) || (a.rank - b.rank);
+    });
+    if (!ws.length) { list.innerHTML = '<div class="empty">SIN ARMAS</div>'; return; }
+    if (!weaponById(selectedId) || (roleFilter !== 'all' && weaponById(selectedId).role !== roleFilter)) {
+      selectedId = ws[0].id; selectedBuild = 0;
+    }
+    var html = '';
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      html += '<div class="w-card' + (w.id === selectedId ? ' sel' : '') + '" data-weapon="' + esc(w.id) + '" role="button">' +
+        '<div class="w-tier tier-' + esc(w.tier) + '">' + esc(w.tier) + '</div>' +
+        '<div><div class="w-name">' + esc(w.name).toUpperCase() + '</div>' +
+        '<div class="w-type">' + esc(w.type).toUpperCase() + '</div></div>' +
+        '<div class="w-rank">' + (w.pickRate != null ? esc(w.pickRate) + '%' : '') + '</div></div>';
+    }
+    list.innerHTML = html;
+    var cards = list.querySelectorAll('[data-weapon]');
+    for (var c = 0; c < cards.length; c++) {
+      onTap(cards[c], function (el) {
+        selectedId = el.getAttribute('data-weapon');
+        selectedBuild = 0;
+        renderWeaponList();
+      });
+    }
+    renderWeaponDetail();
+  }
+
+  function renderWeaponDetail() {
+    var box = $('weaponDetail');
+    var w = weaponById(selectedId);
+    if (!w) { box.innerHTML = '<div class="empty">ELIGE UN ARMA</div>'; return; }
+    var b = w.builds[selectedBuild] || w.builds[0];
+
+    var html = '<div class="d-head"><div class="d-tier tier-' + esc(w.tier) + '">' + esc(w.tier) + '</div>' +
+      '<div><div class="d-name">' + esc(w.name).toUpperCase() + '</div>' +
+      '<div class="d-sub">' + esc(w.type).toUpperCase() + ' · ' + ROLE_TXT[w.role] + ' · #' + esc(w.rank) + '</div></div></div>';
+
+    html += '<div class="d-stats">' +
+      '<div><div class="k">USO</div><div class="v">' + (w.pickRate != null ? esc(w.pickRate) + '%' : '--') + '</div></div>' +
+      '<div><div class="k">TTK</div><div class="v">' + (w.ttkMs != null ? esc(w.ttkMs) + ' MS' : '--') + '</div></div>' +
+      '<div><div class="k">ACUERDO</div><div class="v agree-' + esc(w.agreement) + '">' + esc(w.agreement).toUpperCase() + '</div></div></div>';
+
+    if (w.builds.length > 1) {
+      html += '<div class="build-tabs">';
+      for (var i = 0; i < w.builds.length; i++) {
+        html += '<div class="chip' + (i === selectedBuild ? ' on' : '') + '" data-build="' + i + '" role="button">' + esc(w.builds[i].label).toUpperCase() + '</div>';
+      }
+      html += '</div>';
+    } else {
+      html += '<div class="build-tabs"><div class="chip on">' + esc(b.label).toUpperCase() + '</div></div>';
+    }
+
+    html += '<ol class="att">';
+    for (var a = 0; a < b.attachments.length; a++) {
+      html += '<li><span class="n">' + pad(a + 1) + '</span><span class="slot">' + esc(b.attachments[a].slot) +
+        '</span><span class="name">' + esc(b.attachments[a].name) + '</span></li>';
+    }
+    html += '</ol>';
+
+    if (w.note) html += '<div class="d-note">' + esc(w.note) + '</div>';
+    var names = [];
+    for (var s = 0; s < metaData.sources.length; s++) {
+      if (w.sources.indexOf(metaData.sources[s].id) >= 0) names.push(metaData.sources[s].name);
+    }
+    html += '<div class="d-src">FUENTES: ' + esc(names.join(' · ')).toUpperCase() + '</div>';
+
+    box.innerHTML = html;
+    box.scrollTop = 0;
+    var tabs = box.querySelectorAll('[data-build]');
+    for (var t = 0; t < tabs.length; t++) {
+      onTap(tabs[t], function (el) {
+        selectedBuild = parseInt(el.getAttribute('data-build'), 10) || 0;
+        renderWeaponDetail();
+      });
+    }
+  }
+
+  var chips = document.querySelectorAll('[data-role]');
+  for (var ch = 0; ch < chips.length; ch++) {
+    onTap(chips[ch], function (el) {
+      roleFilter = el.getAttribute('data-role');
+      for (var i = 0; i < chips.length; i++) chips[i].className = 'chip' + (chips[i] === el ? ' on' : '');
+      renderWeaponList();
+    });
+  }
+
+  function loadMeta() {
+    api('GET', '/api/meta?_=' + Date.now(), null, function (status, data) {
+      if (status !== 200 || !data || !data.meta) return;
+      metaData = data.meta;
+      setText($('metaInfo'), 'META: ' + metaData.season.toUpperCase() + ' · ACTUALIZADO ' + metaData.updated +
+        ' · ' + metaData.weapons.length + ' ARMAS · ' + metaData.sources.length + ' FUENTES');
+      renderWeaponList();
+    });
+  }
+
   // ---------- Emparejamiento ----------
   function showPair() {
     if (es) { es.close(); es = null; }
@@ -427,6 +558,11 @@
     es = new EventSource('/api/stream' + (t ? '?k=' + t : ''));
     es.addEventListener('stats', function (e) { parse(e.data, renderStats); }, false);
     es.addEventListener('match', function (e) { parse(e.data, renderMatch); }, false);
+    es.addEventListener('meta', function () {
+      loadMeta();
+      setText($('ticker'), 'ARSENAL ACTUALIZADO · NUEVO META DISPONIBLE');
+    }, false);
+    loadMeta();
     es.onerror = function () {
       setLink(false);
       // ¿Se cayó la red o el servidor ya no reconoce este dispositivo?

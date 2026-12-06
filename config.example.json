@@ -2,5 +2,6 @@
   "port": 8787,
   "sampleIntervalMs": 2000,
   "gameProcesses": ["cod"],
-  "lhmUrl": "http://127.0.0.1:8085/data.json"
+  "lhmUrl": "http://127.0.0.1:8085/data.json",
+  "metaUrl": ""
 }

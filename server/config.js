@@ -13,7 +13,10 @@ const DEFAULTS = {
   // Nombres de proceso (sin .exe) que activan el "modo partida".
   gameProcesses: ['cod'],
   // Servidor web de LibreHardwareMonitor (opcional, para temperaturas).
-  lhmUrl: 'http://127.0.0.1:8085/data.json'
+  lhmUrl: 'http://127.0.0.1:8085/data.json',
+  // De dónde se descarga el meta actualizado una vez al día (archivo "raw" del repo en GitHub).
+  // Vacío = solo se usa data/meta.json local.
+  metaUrl: ''
 };
 
 function loadConfig() {

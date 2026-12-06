@@ -4,10 +4,11 @@ Convierte un iPad viejo (probado en un **iPad mini 1, A1432, iOS 9.3.5**) en una
 
 - **Modo PC:** CPU, GPU, RAM, disco, red, batería y temperaturas en vivo.
 - **Modo combate:** marcador de partida con botones grandes (+1 baja, bajas del equipo, racha, derribos), cronómetro, historial y estadísticas de la sesión. Se activa solo cuando abres el juego.
+- **Arsenal:** armas meta con sus accesorios por espacio (óptica, bocacha, cañón…), filtradas por rol, con el nivel de acuerdo entre fuentes. Se revisa una vez al día si hay una versión nueva en el repo.
 
 El iPad no ejecuta nada pesado: solo muestra una página web que tu PC le sirve por la red local.
 
-> 🚧 Proyecto en desarrollo. Próximo: armas meta con accesorios (Fase 5) y notificaciones (Fase 6).
+> 🚧 Proyecto en desarrollo. Próximo: notificaciones (Fase 6).
 
 ---
 
@@ -77,6 +78,20 @@ Tactical Companion escuchando en el puerto 8787
   - Al tocar `+1 BAJA` sin una partida iniciada, empieza una sola.
   - Después de 4 horas sin actividad, la sesión se reinicia automáticamente. También puedes reiniciarla con `NUEVA ⟳`.
 
+### Arsenal (armas meta)
+
+Toca **▤ ARSENAL** en la barra superior. Puedes filtrar por rol (Largo, Corto, Franco, Apoyo) y tocar un arma para ver sus accesorios. Si un arma tiene más de una configuración, aparecen como pestañas.
+
+- **Origen de los datos:** `data/meta.json` es un **consenso de varias fuentes públicas**, citadas dentro del mismo archivo. Solo guarda datos (nombres de armas y accesorios, nivel, porcentaje de uso), nunca texto copiado de esos sitios.
+- **Nivel de acuerdo:** `ALTA` significa que las fuentes coinciden; `BAJA` significa que el arma viene de una sola fuente o que las fuentes no se ponen de acuerdo.
+- **Actualización diaria:** si configuras `metaUrl` con el enlace *raw* de `data/meta.json` en GitHub, el servidor revisa una vez al día. Solo acepta un archivo nuevo si es HTTPS, pesa menos de 512 KB, pasa la validación y tiene una fecha más reciente.
+
+#### Contribuir al meta
+El meta cambia con cada parche. Para actualizarlo:
+1. Edita `data/meta.json`: cambia `updated`, ajusta armas y accesorios, y cita tus fuentes en `sources`.
+2. Valida el archivo con `node scripts/validate-meta.js`.
+3. Abre un pull request. La CI lo vuelve a validar automáticamente.
+
 ---
 
 ## Configuración
@@ -89,6 +104,7 @@ Copia `config.example.json` como `config.json` y edítalo:
 | `sampleIntervalMs` | Cada cuánto se actualizan los datos (1000–10000 ms) | `2000` |
 | `gameProcesses` | Nombres de proceso (sin `.exe`) que activan el modo combate | `["cod"]` |
 | `lhmUrl` | Dirección del servidor web de LibreHardwareMonitor (solo `localhost`) | `http://127.0.0.1:8085/data.json` |
+| `metaUrl` | Enlace *raw* HTTPS de `data/meta.json` para la actualización diaria | vacío (solo usa el archivo local) |
 
 Para saber el nombre del proceso de tu juego, ábrelo y ejecuta en PowerShell: `Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name`.
 
@@ -119,13 +135,17 @@ server/
   match.js              partida, sesión e historial
   store.js              guardado local en .data/
   config.js             configuración
+  meta.js               arsenal: carga y actualización diaria del meta
+  meta-schema.js        validación estricta de data/meta.json
   collectors/
     system.js           CPU, RAM, disco (multiplataforma)
     windows.js          lanza el muestreador de Windows
     windows-sampler.ps1 GPU, red, batería, detección del juego (solo lectura)
     lhm.js              temperaturas vía LibreHardwareMonitor (opcional)
 public/                 interfaz del iPad (HTML/CSS/JS ES5, compatible con iOS 9)
-scripts/                firewall: crear / quitar la regla
+data/meta.json          armas meta (consenso de fuentes públicas)
+scripts/                firewall (crear / quitar la regla) y validador del meta
+.github/workflows/      CI: valida sintaxis y meta en cada cambio
 start.cmd               arranque con doble clic
 ```
 

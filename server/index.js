@@ -15,6 +15,7 @@ const windows = require('./collectors/windows');
 const lhm = require('./collectors/lhm');
 const auth = require('./auth');
 const match = require('./match');
+const meta = require('./meta');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MAX_STREAM_CLIENTS = 8;
@@ -224,6 +225,10 @@ const server = http.createServer(function (req, res) {
     return openStream(req, res);
   }
 
+  if (req.method === 'GET' && route === '/api/meta') {
+    return sendJson(res, 200, meta.get());
+  }
+
   if (req.method === 'GET' && route === '/api/match') {
     return sendJson(res, 200, match.get());
   }
@@ -264,6 +269,7 @@ const server = http.createServer(function (req, res) {
 
 windows.start(cfg);
 lhm.start(cfg);
+meta.start(cfg, function (m) { broadcast('meta', { updated: m.meta.updated, season: m.meta.season }); });
 tick();
 const loop = setInterval(tick, cfg.sampleIntervalMs);
 

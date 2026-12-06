@@ -26,6 +26,15 @@ Tactical Companion está pensado para **una red local doméstica de confianza**.
 | Datos locales | `.data/` (tokens, partidas, avisos) está en `.gitignore`. |
 | Juego | No se lee la memoria del juego, no se inyecta código y no se usan APIs no oficiales de Activision. |
 
+### Protecciones del repositorio
+| Protección | Detalle |
+|---|---|
+| Rama `main` | No se puede borrar ni reescribir el historial (force push), ni siquiera el dueño. Los cambios externos entran por pull request con la CI aprobada. |
+| CI con mínimo privilegio | Los workflows solo pueden leer el repo; las acciones están **fijadas por SHA** y el checkout no guarda credenciales. |
+| CodeQL | Análisis de seguridad del JavaScript y de los workflows en cada cambio y cada semana. |
+| Dependabot | Alertas de vulnerabilidades y PRs automáticos para actualizar las acciones fijadas. |
+| Secret scanning + push protection | GitHub bloquea un push que contenga contraseñas o tokens. |
+
 ### Fuera de alcance
 - **Exponer el servidor a internet** (abrir el puerto en el router o usar túneles): **no lo hagas**. El servidor no usa HTTPS porque está pensado solo para la red local.
 - **Atacantes con acceso a tu PC:** quien ya puede ejecutar código en tu PC tiene acceso a todo de todos modos.

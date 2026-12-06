@@ -1,14 +1,21 @@
 {
   "name": "tactical-companion",
-  "version": "0.1.0",
-  "description": "Pantalla de acompañamiento para PC usando un iPad viejo como HUD táctico en la red local.",
+  "version": "1.0.0",
+  "description": "Pantalla de acompañamiento para PC usando un iPad viejo como HUD táctico en la red local: stats de PC, marcador de partida, armas meta y avisos.",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "validate": "node scripts/validate-meta.js"
   },
   "engines": {
     "node": ">=18"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OmarHerreraM/tactical-companion.git"
+  },
+  "keywords": ["ipad", "companion-screen", "hud", "warzone", "loadouts", "system-monitor", "ios9"],
+  "author": "Omar Herrera",
   "license": "MIT",
   "private": true
 }

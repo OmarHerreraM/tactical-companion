@@ -3,7 +3,7 @@
   "sampleIntervalMs": 2000,
   "gameProcesses": ["cod"],
   "lhmUrl": "http://127.0.0.1:8085/data.json",
-  "metaUrl": "",
+  "metaUrl": "https://raw.githubusercontent.com/OmarHerreraM/tactical-companion/main/data/meta.json",
   "hotkeys": {
     "kill": "F9",
     "teamKill": "F10",

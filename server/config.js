@@ -16,7 +16,7 @@ const DEFAULTS = {
   lhmUrl: 'http://127.0.0.1:8085/data.json',
   // De dónde se descarga el meta actualizado una vez al día (archivo "raw" del repo en GitHub).
   // Vacío = solo se usa data/meta.json local.
-  metaUrl: '',
+  metaUrl: 'https://raw.githubusercontent.com/OmarHerreraM/tactical-companion/main/data/meta.json',
   // Teclas rápidas globales (Windows). Formato: "F9", "Ctrl+Shift+K", "NumPad1"...
   // Vacío o null = desactivada. Tip: asigna los botones laterales del mouse a F13-F24
   // con el software de tu mouse; ningún juego usa esas teclas.

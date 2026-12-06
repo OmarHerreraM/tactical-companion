@@ -1,5 +1,10 @@
 # Tactical Companion
 
+[![Validar](https://github.com/OmarHerreraM/tactical-companion/actions/workflows/validate.yml/badge.svg)](https://github.com/OmarHerreraM/tactical-companion/actions/workflows/validate.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
+![Dependencias npm: 0](https://img.shields.io/badge/dependencias%20npm-0-brightgreen.svg)
+![iOS 9+](https://img.shields.io/badge/iPad-iOS%209%2B-lightgrey.svg)
+
 Convierte un iPad viejo (probado en un **iPad mini 1, A1432, iOS 9.3.5**) en una pantalla de acompañamiento para tu PC con estilo táctico:
 
 - **Modo PC:** CPU, GPU, RAM, disco, red, batería y temperaturas en vivo.
@@ -38,9 +43,9 @@ Este proyecto no está afiliado, respaldado ni patrocinado por Activision ni por
 ### 1. Descarga el proyecto
 Con git:
 ```powershell
-git clone <URL-DEL-REPO> tactical-companion
+git clone https://github.com/OmarHerreraM/tactical-companion.git
 ```
-O descarga el ZIP desde GitHub y descomprímelo.
+O descarga el ZIP (botón verde **Code → Download ZIP**) y descomprímelo.
 
 ### 2. Abre el puerto en el firewall (una sola vez por PC)
 Clic derecho en `scripts\setup-firewall.ps1` → **Ejecutar con PowerShell** y acepta el permiso de administrador.
@@ -110,7 +115,7 @@ Toca **▤ ARSENAL** en la barra superior. Puedes filtrar por rol (Largo, Corto,
 
 - **Origen de los datos:** `data/meta.json` es un **consenso de varias fuentes públicas**, citadas dentro del mismo archivo. Solo guarda datos (nombres de armas y accesorios, nivel, porcentaje de uso), nunca texto copiado de esos sitios.
 - **Nivel de acuerdo:** `ALTA` significa que las fuentes coinciden; `BAJA` significa que el arma viene de una sola fuente o que las fuentes no se ponen de acuerdo.
-- **Actualización diaria:** si configuras `metaUrl` con el enlace *raw* de `data/meta.json` en GitHub, el servidor revisa una vez al día. Solo acepta un archivo nuevo si es HTTPS, pesa menos de 512 KB, pasa la validación y tiene una fecha más reciente.
+- **Actualización diaria:** viene activada de fábrica. El servidor revisa una vez al día el `data/meta.json` de este repo. Cuando alguien aprueba un PR con el meta nuevo, todos lo reciben sin actualizar nada. Solo se acepta un archivo nuevo si es HTTPS, pesa menos de 512 KB, pasa la validación y tiene una fecha más reciente. Para desactivarlo, pon `"metaUrl": ""` en `config.json`.
 
 #### Contribuir al meta
 El meta cambia con cada parche. Para actualizarlo:
@@ -130,7 +135,7 @@ Copia `config.example.json` como `config.json` y edítalo:
 | `sampleIntervalMs` | Cada cuánto se actualizan los datos (1000–10000 ms) | `2000` |
 | `gameProcesses` | Nombres de proceso (sin `.exe`) que activan el modo combate | `["cod"]` |
 | `lhmUrl` | Dirección del servidor web de LibreHardwareMonitor (solo `localhost`) | `http://127.0.0.1:8085/data.json` |
-| `metaUrl` | Enlace *raw* HTTPS de `data/meta.json` para la actualización diaria | vacío (solo usa el archivo local) |
+| `metaUrl` | Enlace *raw* HTTPS de `data/meta.json` para la actualización diaria | el de este repo |
 | `hotkeys` | Teclas para `kill`, `teamKill`, `down` y `undo`. Formato: `"F9"`, `"Ctrl+Shift+K"`, `"NumPad1"`, `"F13"`. Vacío desactiva esa tecla. | F9 / F10 / F11 / F8 |
 | `hotkeysOnlyInGame` | `true`: las teclas solo funcionan en modo combate | `true` |
 | `alerts` | Umbrales de alertas: `cpuTemp`, `gpuTemp`, `memPercent`, `diskFreeGb`, `batteryLow`, `gameEvents` | 90, 88, 92, 10, 20, `true` |
@@ -159,7 +164,7 @@ Para saber el nombre del proceso de tu juego, ábrelo y ejecuta en PowerShell: `
 - **Datos locales:** los dispositivos emparejados y el historial de partidas se guardan en `.data/`, que **nunca se sube a git** (ver `.gitignore`). Para desemparejar todos los dispositivos, borra `.data/devices.json` y reinicia el servidor.
 - **Sin dependencias externas de npm:** no hay paquetes de terceros que auditar.
 
-Si encuentras una vulnerabilidad, por favor repórtala de forma privada (ver `SECURITY.md`, próximamente).
+Si encuentras una vulnerabilidad, repórtala de forma privada: ver [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -192,3 +197,15 @@ start.cmd               arranque con doble clic
 ## Compatibilidad del iPad
 
 La interfaz está escrita en **JavaScript ES5** con flexbox con prefijos para que funcione en Safari de iOS 9. Por eso no usa frameworks, `fetch` ni CSS Grid. En `/diag.html` hay una página de diagnóstico que muestra qué soporta tu dispositivo.
+
+---
+
+## Contribuir
+
+¿El meta cambió con el último parche? ¿Encontraste un error? Mira [CONTRIBUTING.md](CONTRIBUTING.md). Actualizar el meta es solo editar un archivo JSON.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Omar Herrera. Úsalo, modifícalo y compártelo.
+
+*Call of Duty® y Warzone™ son marcas de Activision Publishing, Inc. Este proyecto es independiente y no está afiliado a Activision.*

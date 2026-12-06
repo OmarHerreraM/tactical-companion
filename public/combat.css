@@ -66,6 +66,12 @@
 .btn-link { cursor: pointer; color: #ffaa1e; letter-spacing: 2px; }
 .btn-link.center { text-align: center; margin-top: 14px; font-size: 13px; padding: 8px; }
 
+/* ---------- Teclas rápidas ---------- */
+.keys-hint { margin: -2px 6px 10px; font-size: 11px; letter-spacing: 2px; color: #4f574f; text-align: center; }
+.keys-hint b { color: #e3e1d6; font-weight: normal; border: 1px solid #3c443d; padding: 1px 6px; margin: 0 4px 0 10px; }
+.keys-hint .on { color: #6fe08a; }
+.keys-hint .bad { color: #ff5b4f; }
+
 /* ---------- Sesión e historial ---------- */
 .session-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .session-grid > div { -webkit-flex: 1 1 45%; flex: 1 1 45%; margin-bottom: 8px; }

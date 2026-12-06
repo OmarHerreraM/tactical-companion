@@ -76,6 +76,7 @@ Tactical Companion escuchando en el puerto 8787
   - `DESHACER`: revierte la última acción.
   - `INICIAR / TERMINAR PARTIDA`: al terminar eliges el resultado (Victoria, Top 5, Top 10 u Otro) y la partida se guarda en el historial.
   - Al tocar `+1 BAJA` sin una partida iniciada, empieza una sola.
+  - **Teclas rápidas (Windows):** marcan sin soltar el mouse ni mirar el iPad. Por defecto: `F9` baja, `F10` compañero, `F11` derribo, `F8` deshacer. Solo funcionan en modo combate, para no quitarle esas teclas al resto de programas. Se cambian en `config.json`.
   - Después de 4 horas sin actividad, la sesión se reinicia automáticamente. También puedes reiniciarla con `NUEVA ⟳`.
 
 ### Arsenal (armas meta)
@@ -105,6 +106,15 @@ Copia `config.example.json` como `config.json` y edítalo:
 | `gameProcesses` | Nombres de proceso (sin `.exe`) que activan el modo combate | `["cod"]` |
 | `lhmUrl` | Dirección del servidor web de LibreHardwareMonitor (solo `localhost`) | `http://127.0.0.1:8085/data.json` |
 | `metaUrl` | Enlace *raw* HTTPS de `data/meta.json` para la actualización diaria | vacío (solo usa el archivo local) |
+| `hotkeys` | Teclas para `kill`, `teamKill`, `down` y `undo`. Formato: `"F9"`, `"Ctrl+Shift+K"`, `"NumPad1"`, `"F13"`. Vacío desactiva esa tecla. | F9 / F10 / F11 / F8 |
+| `hotkeysOnlyInGame` | `true`: las teclas solo funcionan en modo combate | `true` |
+
+### Teclas rápidas: cómo funcionan y cómo elegirlas
+- **Cómo funcionan:** usan `RegisterHotKey`, la función estándar de Windows que usan programas como Discord u OBS. **No es un keylogger:** solo recibe aviso de las combinaciones configuradas y no ve nada más de lo que escribes. Tampoco toca el juego.
+- **La tecla queda reservada:** mientras están activas, esas teclas **no llegan al juego**. Elige teclas que no uses en Warzone.
+- **Botones del mouse:** con el software de tu mouse (Logitech G HUB, Razer Synapse, etc.) asigna un botón lateral a `F13`–`F24`. Ningún juego usa esas teclas, y luego las pones en `config.json`.
+- **Si una tecla está ocupada** por otro programa, el iPad la muestra como `(OCUPADA)`; elige otra.
+- **Si no se activan,** revisa que `gameProcesses` tenga el nombre correcto del proceso del juego, o inicia la partida desde el iPad.
 
 Para saber el nombre del proceso de tu juego, ábrelo y ejecuta en PowerShell: `Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name`.
 
@@ -136,12 +146,14 @@ server/
   store.js              guardado local en .data/
   config.js             configuración
   meta.js               arsenal: carga y actualización diaria del meta
+  hotkeys.js            teclas rápidas globales (se activan en modo combate)
   meta-schema.js        validación estricta de data/meta.json
   collectors/
     system.js           CPU, RAM, disco (multiplataforma)
     windows.js          lanza el muestreador de Windows
     windows-sampler.ps1 GPU, red, batería, detección del juego (solo lectura)
     lhm.js              temperaturas vía LibreHardwareMonitor (opcional)
+    hotkeys.ps1         registro de teclas con RegisterHotKey (sin ganchos de teclado)
 public/                 interfaz del iPad (HTML/CSS/JS ES5, compatible con iOS 9)
 data/meta.json          armas meta (consenso de fuentes públicas)
 scripts/                firewall (crear / quitar la regla) y validador del meta

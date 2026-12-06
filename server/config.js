@@ -16,7 +16,13 @@ const DEFAULTS = {
   lhmUrl: 'http://127.0.0.1:8085/data.json',
   // De dónde se descarga el meta actualizado una vez al día (archivo "raw" del repo en GitHub).
   // Vacío = solo se usa data/meta.json local.
-  metaUrl: ''
+  metaUrl: '',
+  // Teclas rápidas globales (Windows). Formato: "F9", "Ctrl+Shift+K", "NumPad1"...
+  // Vacío o null = desactivada. Tip: asigna los botones laterales del mouse a F13-F24
+  // con el software de tu mouse; ningún juego usa esas teclas.
+  hotkeys: { kill: 'F9', teamKill: 'F10', down: 'F11', undo: 'F8' },
+  // true = las teclas solo funcionan en modo combate (juego detectado o partida activa).
+  hotkeysOnlyInGame: true
 };
 
 function loadConfig() {
@@ -30,6 +36,8 @@ function loadConfig() {
     }
   }
   const cfg = Object.assign({}, DEFAULTS, user);
+  cfg.hotkeys = Object.assign({}, DEFAULTS.hotkeys, user.hotkeys || {});
+  cfg.hotkeysOnlyInGame = cfg.hotkeysOnlyInGame !== false;
   if (process.env.PORT) cfg.port = Number(process.env.PORT);
 
   // Validación básica para no pasar basura a procesos externos.

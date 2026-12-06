@@ -16,6 +16,7 @@ const lhm = require('./collectors/lhm');
 const auth = require('./auth');
 const match = require('./match');
 const meta = require('./meta');
+const hotkeys = require('./hotkeys');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MAX_STREAM_CLIENTS = 8;
@@ -137,8 +138,23 @@ function buildState(sys) {
     net: net,
     battery: win ? win.battery || null : null,
     uptime: sys.uptime,
+    hotkeys: hotkeys.status(),
     sources: { windows: !!win, lhm: !!hw }
   };
+}
+
+// Aplica una acción de partida (venga del iPad o de una tecla rápida) y avisa a todos.
+function doMatchAction(action) {
+  const changed = match.apply(action);
+  if (changed) {
+    const m = match.get();
+    broadcast('match', m);
+    if (state) {
+      state.mode = state.game.running || m.match.active ? 'game' : 'pc';
+      broadcast('stats', state);
+    }
+  }
+  return changed;
 }
 
 // ---------- Server-Sent Events (EventSource, soportado por Safari de iOS 9) ----------
@@ -172,6 +188,8 @@ function openStream(req, res) {
 function tick() {
   system.sample(function (sys) {
     state = buildState(sys);
+    hotkeys.setActive(!cfg.hotkeysOnlyInGame || state.mode === 'game');
+    state.hotkeys = hotkeys.status();
     broadcast('stats', state);
   });
 }
@@ -238,13 +256,8 @@ const server = http.createServer(function (req, res) {
       let a = null;
       try { a = JSON.parse(body); } catch (e) { /* cuerpo inválido */ }
       if (!a || typeof a.type !== 'string') return sendJson(res, 400, { ok: false });
-      const changed = match.apply({ type: a.type, placement: a.placement });
-      const m = match.get();
-      if (changed) {
-        broadcast('match', m);
-        if (state) { state.mode = state.game.running || m.match.active ? 'game' : 'pc'; broadcast('stats', state); }
-      }
-      sendJson(res, changed ? 200 : 400, { ok: changed, state: m });
+      const changed = doMatchAction({ type: a.type, placement: a.placement });
+      sendJson(res, changed ? 200 : 400, { ok: changed, state: match.get() });
     });
   }
 
@@ -267,6 +280,9 @@ const server = http.createServer(function (req, res) {
   res.writeHead(405); res.end();
 });
 
+hotkeys.configure(cfg, function (action) {
+  if (doMatchAction({ type: action })) console.log('[teclas] ' + action);
+});
 windows.start(cfg);
 lhm.start(cfg);
 meta.start(cfg, function (m) { broadcast('meta', { updated: m.meta.updated, season: m.meta.season }); });
@@ -284,12 +300,14 @@ server.listen(cfg.port, '0.0.0.0', function () {
   console.log('  │  CÓDIGO DE EMPAREJAMIENTO:  ' + auth.pairingCode + '   │');
   console.log('  └──────────────────────────────────────┘');
   console.log('  Dispositivos emparejados: ' + auth.deviceCount());
+  console.log('  Teclas rápidas' + (cfg.hotkeysOnlyInGame ? ' (solo en modo combate)' : '') + ': ' + hotkeys.summary());
 });
 
 function shutdown() {
   clearInterval(loop);
   windows.stop();
   lhm.stop();
+  hotkeys.stop();
   streams.forEach(function (res) { res.end(); });
   server.close(function () { process.exit(0); });
   setTimeout(function () { process.exit(0); }, 1500).unref();

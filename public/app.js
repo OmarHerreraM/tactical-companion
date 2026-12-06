@@ -252,9 +252,29 @@
     setText($('xTemp'), t == null ? '--' : Math.round(t) + '°');
     setText($('xNet'), s.net ? fmtRate(s.net.rx) : '--');
 
+    renderKeys(s.hotkeys);
     updateTicker();
     var d = new Date(s.t);
     setText($('lastUpdate'), 'ACT ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
+  }
+
+  // ---------- Teclas rápidas ----------
+  var KEY_TXT = { kill: 'BAJA', teamKill: 'COMPAÑERO', down: 'DERRIBO', undo: 'DESHACER' };
+  var lastKeysHtml = '';
+
+  function renderKeys(h) {
+    var html = '';
+    if (h && h.supported && h.keys) {
+      html = h.active ? '<span class="on">● TECLAS ACTIVAS</span>' : 'TECLAS INACTIVAS';
+      var order = ['kill', 'teamKill', 'down', 'undo'];
+      for (var i = 0; i < order.length; i++) {
+        var k = order[i];
+        if (!h.keys[k]) continue;
+        var bad = h.failed && h.failed.indexOf(k) >= 0;
+        html += '<b' + (bad ? ' class="bad"' : '') + '>' + esc(h.keys[k]) + '</b>' + KEY_TXT[k] + (bad ? ' (OCUPADA)' : '');
+      }
+    }
+    if (html !== lastKeysHtml) { $('keysHint').innerHTML = html; lastKeysHtml = html; }
   }
 
   // ---------- Partida ----------

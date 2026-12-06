@@ -31,7 +31,7 @@ const PUBLIC_API = Object.freeze({
 // (evita que alguien falsifique líneas del registro) y con longitud limitada.
 const LOG_UNSAFE = new RegExp('[\x00-\x1f\x7f-\x9f' + String.fromCharCode(0x2028, 0x2029) + ']', 'g');
 function logSafe(v) {
-  return String(v).replace(LOG_UNSAFE, '?').slice(0, 300);
+  return String(v).replace(/[\r\n]/g, '?').replace(LOG_UNSAFE, '?').slice(0, 300);
 }
 const MAX_STREAM_CLIENTS = 8;
 

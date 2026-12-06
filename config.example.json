@@ -10,5 +10,14 @@
     "down": "F11",
     "undo": "F8"
   },
-  "hotkeysOnlyInGame": true
+  "hotkeysOnlyInGame": true,
+  "alerts": {
+    "cpuTemp": 90,
+    "gpuTemp": 88,
+    "memPercent": 92,
+    "diskFreeGb": 10,
+    "batteryLow": 20,
+    "gameEvents": true
+  },
+  "toastsInGame": "crit"
 }

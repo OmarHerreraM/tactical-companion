@@ -516,6 +516,69 @@
     });
   }
 
+  // ---------- Comunicaciones ----------
+  var toastTimer = null;
+  var toastQueue = [];
+  var toastShowing = false;
+
+  function hhmm(t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  function renderNotifications(data) {
+    var html = '';
+    for (var i = 0; i < data.items.length; i++) {
+      var n = data.items[i];
+      html += '<li class="lv-' + esc(n.level) + (n.read ? '' : ' new') + '">' +
+        '<span class="c-time">' + hhmm(n.at) + '</span>' +
+        '<div class="c-body"><div class="c-title">' + esc(n.title) + '</div>' +
+        (n.text ? '<div class="c-text">' + esc(n.text) + '</div>' : '') + '</div>' +
+        '<span class="c-src">' + esc(n.source) + '</span></li>';
+    }
+    $('comms').innerHTML = html || '<li class="comms-empty">SIN MENSAJES ENTRANTES</li>';
+    setText($('unread'), data.unread ? String(data.unread) : '');
+  }
+
+  function shouldToast(n) {
+    var inGame = serverMode === 'game';
+    var pref = lastStats && lastStats.toastsInGame || 'crit';
+    if (!inGame) return true;
+    if (pref === 'none') return false;
+    return pref === 'all' || n.level === 'crit';
+  }
+
+  function nextToast() {
+    if (toastShowing || !toastQueue.length) return;
+    var n = toastQueue.shift();
+    toastShowing = true;
+    setText($('toastSource'), n.source);
+    setText($('toastTime'), hhmm(n.at));
+    setText($('toastTitle'), n.title);
+    setText($('toastText'), n.text || '');
+    $('toast').className = 'toast show lv-' + n.level;
+    toastTimer = setTimeout(hideToast, n.level === 'crit' ? 12000 : 6000);
+  }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    $('toast').className = $('toast').className.replace(' show', '');
+    setTimeout(function () { toastShowing = false; nextToast(); }, 400);
+  }
+
+  function onNotify(n) {
+    if (!shouldToast(n)) return;
+    toastQueue.push(n);
+    if (toastQueue.length > 5) toastQueue.shift();
+    nextToast();
+  }
+
+  onTap($('toast'), hideToast);
+  onTap($('commsClear'), function () {
+    if (window.confirm('¿Borrar todos los mensajes?')) api('POST', '/api/notifications/clear', {}, function () {});
+  });
+  // Al ver el panel de comunicaciones, se marcan como leídos.
+  onTap($('comms'), function () {
+    if ($('unread').textContent) api('POST', '/api/notifications/read', {}, function () {});
+  });
+
   // ---------- Emparejamiento ----------
   function showPair() {
     if (es) { es.close(); es = null; }
@@ -578,6 +641,8 @@
     es = new EventSource('/api/stream' + (t ? '?k=' + t : ''));
     es.addEventListener('stats', function (e) { parse(e.data, renderStats); }, false);
     es.addEventListener('match', function (e) { parse(e.data, renderMatch); }, false);
+    es.addEventListener('notifications', function (e) { parse(e.data, renderNotifications); }, false);
+    es.addEventListener('notify', function (e) { parse(e.data, onNotify); }, false);
     es.addEventListener('meta', function () {
       loadMeta();
       setText($('ticker'), 'ARSENAL ACTUALIZADO · NUEVO META DISPONIBLE');

@@ -4,11 +4,10 @@ Convierte un iPad viejo (probado en un **iPad mini 1, A1432, iOS 9.3.5**) en una
 
 - **Modo PC:** CPU, GPU, RAM, disco, red, batería y temperaturas en vivo.
 - **Modo combate:** marcador de partida con botones grandes (+1 baja, bajas del equipo, racha, derribos), cronómetro, historial y estadísticas de la sesión. Se activa solo cuando abres el juego.
+- **Comunicaciones:** alertas automáticas de la PC (temperatura, RAM, disco, batería, juego abierto o cerrado) y avisos que cualquier script o programa de tu PC puede mandar al iPad.
 - **Arsenal:** armas meta con sus accesorios por espacio (óptica, bocacha, cañón…), filtradas por rol, con el nivel de acuerdo entre fuentes. Se revisa una vez al día si hay una versión nueva en el repo.
 
 El iPad no ejecuta nada pesado: solo muestra una página web que tu PC le sirve por la red local.
-
-> 🚧 Proyecto en desarrollo. Próximo: notificaciones (Fase 6).
 
 ---
 
@@ -79,6 +78,32 @@ Tactical Companion escuchando en el puerto 8787
   - **Teclas rápidas (Windows):** marcan sin soltar el mouse ni mirar el iPad. Por defecto: `F9` baja, `F10` compañero, `F11` derribo, `F8` deshacer. Solo funcionan en modo combate, para no quitarle esas teclas al resto de programas. Se cambian en `config.json`.
   - Después de 4 horas sin actividad, la sesión se reinicia automáticamente. También puedes reiniciarla con `NUEVA ⟳`.
 
+### Comunicaciones (avisos)
+
+El panel **// COMUNICACIONES** de la vista PC muestra los últimos 30 avisos. Los nuevos además aparecen arriba como un aviso emergente que se cierra solo (o al tocarlo). En modo combate, por defecto, solo aparecen los críticos para no distraerte; los demás quedan guardados en la lista.
+
+**Alertas automáticas** (los umbrales se cambian en `config.json` → `alerts`):
+
+| Alerta | Cuándo |
+|---|---|
+| CPU / GPU caliente | ≥ 90 °C / ≥ 88 °C (requiere LibreHardwareMonitor) |
+| Memoria | ≥ 92 % de RAM usada |
+| Disco | menos de 10 GB libres |
+| Batería | ≤ 20 % sin cargador, o si se desconecta el cargador |
+| Juego | se abre o se cierra |
+
+Una alerta no se repite mientras el problema siga, y entre dos avisos iguales pasan al menos 10 minutos.
+
+**Avisos desde tus scripts:** cualquier tarea o programa de tu PC puede mandar un aviso:
+```powershell
+powershell -File scripts\notify.ps1 -Title "Descarga lista" -Text "El parche ya se instaló" -Level info -Source steam
+```
+- **Niveles:** `info`, `warn`, `crit`.
+- **Sirve con cualquier herramienta:** el Programador de tareas de Windows, scripts de respaldo, bots… Desde otra herramienta, haz `POST http://127.0.0.1:8787/api/notify` con JSON `{"title","text","level","source"}`.
+- **Seguridad:** desde la propia PC no hace falta token; desde otro aparato de la red sí. Solo se acepta texto: el título se recorta a 60 caracteres y el texto a 200. Hay un máximo de 30 avisos por minuto.
+
+> **No se leen tus notificaciones de Windows, Discord ni de otras apps.** Hacerlo exigiría permisos amplios sobre tu información personal, y en el caso de Discord iría contra sus términos. Solo llegan los avisos que tú configures.
+
 ### Arsenal (armas meta)
 
 Toca **▤ ARSENAL** en la barra superior. Puedes filtrar por rol (Largo, Corto, Franco, Apoyo) y tocar un arma para ver sus accesorios. Si un arma tiene más de una configuración, aparecen como pestañas.
@@ -108,6 +133,8 @@ Copia `config.example.json` como `config.json` y edítalo:
 | `metaUrl` | Enlace *raw* HTTPS de `data/meta.json` para la actualización diaria | vacío (solo usa el archivo local) |
 | `hotkeys` | Teclas para `kill`, `teamKill`, `down` y `undo`. Formato: `"F9"`, `"Ctrl+Shift+K"`, `"NumPad1"`, `"F13"`. Vacío desactiva esa tecla. | F9 / F10 / F11 / F8 |
 | `hotkeysOnlyInGame` | `true`: las teclas solo funcionan en modo combate | `true` |
+| `alerts` | Umbrales de alertas: `cpuTemp`, `gpuTemp`, `memPercent`, `diskFreeGb`, `batteryLow`, `gameEvents` | 90, 88, 92, 10, 20, `true` |
+| `toastsInGame` | Avisos emergentes en combate: `"crit"`, `"all"` o `"none"` | `"crit"` |
 
 ### Teclas rápidas: cómo funcionan y cómo elegirlas
 - **Cómo funcionan:** usan `RegisterHotKey`, la función estándar de Windows que usan programas como Discord u OBS. **No es un keylogger:** solo recibe aviso de las combinaciones configuradas y no ve nada más de lo que escribes. Tampoco toca el juego.
@@ -147,6 +174,7 @@ server/
   config.js             configuración
   meta.js               arsenal: carga y actualización diaria del meta
   hotkeys.js            teclas rápidas globales (se activan en modo combate)
+  notify.js             avisos: alertas automáticas y avisos externos
   meta-schema.js        validación estricta de data/meta.json
   collectors/
     system.js           CPU, RAM, disco (multiplataforma)
@@ -156,7 +184,7 @@ server/
     hotkeys.ps1         registro de teclas con RegisterHotKey (sin ganchos de teclado)
 public/                 interfaz del iPad (HTML/CSS/JS ES5, compatible con iOS 9)
 data/meta.json          armas meta (consenso de fuentes públicas)
-scripts/                firewall (crear / quitar la regla) y validador del meta
+scripts/                firewall (crear / quitar la regla), validador del meta y notify.ps1
 .github/workflows/      CI: valida sintaxis y meta en cada cambio
 start.cmd               arranque con doble clic
 ```

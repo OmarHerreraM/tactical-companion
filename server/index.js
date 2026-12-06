@@ -17,6 +17,7 @@ const auth = require('./auth');
 const match = require('./match');
 const meta = require('./meta');
 const hotkeys = require('./hotkeys');
+const notify = require('./notify');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MAX_STREAM_CLIENTS = 8;
@@ -60,15 +61,25 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function readBody(req, limit, cb) {
+// Lee el cuerpo de la petición. Si supera `limit` bytes responde 413 y no llama a cb.
+function readBody(req, res, limit, cb) {
   let size = 0;
+  let tooBig = false;
   const chunks = [];
   req.on('data', function (c) {
+    if (tooBig) return;
     size += c.length;
-    if (size > limit) { req.destroy(); return; }
+    if (size > limit) { tooBig = true; chunks.length = 0; return; }
     chunks.push(c);
   });
-  req.on('end', function () { cb(Buffer.concat(chunks).toString('utf8')); });
+  req.on('end', function () {
+    if (tooBig) {
+      res.writeHead(413, { 'Content-Type': MIME['.json'], 'Connection': 'close' });
+      res.end(JSON.stringify({ ok: false, error: 'cuerpo demasiado grande (máx. ' + limit + ' bytes)' }));
+      return;
+    }
+    cb(Buffer.concat(chunks).toString('utf8'));
+  });
 }
 
 function serveStatic(req, res) {
@@ -139,6 +150,7 @@ function buildState(sys) {
     battery: win ? win.battery || null : null,
     uptime: sys.uptime,
     hotkeys: hotkeys.status(),
+    toastsInGame: cfg.toastsInGame,
     sources: { windows: !!win, lhm: !!hw }
   };
 }
@@ -181,6 +193,7 @@ function openStream(req, res) {
   res.write('retry: 3000\n\n');
   if (state) res.write('event: stats\ndata: ' + JSON.stringify(state) + '\n\n');
   res.write('event: match\ndata: ' + JSON.stringify(match.get()) + '\n\n');
+  res.write('event: notifications\ndata: ' + JSON.stringify(notify.list()) + '\n\n');
   streams.add(res);
   req.on('close', function () { streams.delete(res); });
 }
@@ -190,6 +203,8 @@ function tick() {
     state = buildState(sys);
     hotkeys.setActive(!cfg.hotkeysOnlyInGame || state.mode === 'game');
     state.hotkeys = hotkeys.status();
+    // Las alertas esperan a que Windows haya mandado al menos una muestra (evita falsos "cambios").
+    if (state.sources.windows || process.platform !== 'win32') notify.evaluate(state, cfg);
     broadcast('stats', state);
   });
 }
@@ -220,7 +235,7 @@ const server = http.createServer(function (req, res) {
   }
 
   if (req.method === 'POST' && route === '/api/pair') {
-    return readBody(req, 512, function (body) {
+    return readBody(req, res, 512, function (body) {
       let p = {};
       try { p = JSON.parse(body); } catch (e) { /* cuerpo inválido */ }
       const result = auth.pair(remote.replace(/^::ffff:/, ''), String(p.code || ''), p.label);
@@ -243,6 +258,27 @@ const server = http.createServer(function (req, res) {
     return openStream(req, res);
   }
 
+  if (req.method === 'GET' && route === '/api/notifications') {
+    return sendJson(res, 200, notify.list());
+  }
+
+  // Avisos desde scripts o programas (ver scripts/notify.ps1).
+  if (req.method === 'POST' && route === '/api/notify') {
+    return readBody(req, res, 2048, function (body) {
+      let n = null;
+      try { n = JSON.parse(body); } catch (e) { /* cuerpo inválido */ }
+      if (!n || typeof n !== 'object') return sendJson(res, 400, { ok: false, error: 'JSON requerido' });
+      const r = notify.pushExternal(n);
+      sendJson(res, r.ok ? 200 : (r.error.indexOf('demasiados') === 0 ? 429 : 400), r);
+    });
+  }
+
+  if (req.method === 'POST' && (route === '/api/notifications/read' || route === '/api/notifications/clear')) {
+    if (route === '/api/notifications/clear') notify.clear(); else notify.markRead();
+    broadcast('notifications', notify.list());
+    return sendJson(res, 200, { ok: true });
+  }
+
   if (req.method === 'GET' && route === '/api/meta') {
     return sendJson(res, 200, meta.get());
   }
@@ -252,7 +288,7 @@ const server = http.createServer(function (req, res) {
   }
 
   if (req.method === 'POST' && route === '/api/match/action') {
-    return readBody(req, 512, function (body) {
+    return readBody(req, res, 512, function (body) {
       let a = null;
       try { a = JSON.parse(body); } catch (e) { /* cuerpo inválido */ }
       if (!a || typeof a.type !== 'string') return sendJson(res, 400, { ok: false });
@@ -262,7 +298,7 @@ const server = http.createServer(function (req, res) {
   }
 
   if (req.method === 'POST' && route === '/api/device-report') {
-    return readBody(req, 4096, function (body) {
+    return readBody(req, res, 4096, function (body) {
       let info;
       try { info = JSON.parse(body); } catch (e) {
         console.log('[REPORTE INVÁLIDO] desde ' + remote + ' (' + body.length + ' bytes)');
@@ -280,6 +316,10 @@ const server = http.createServer(function (req, res) {
   res.writeHead(405); res.end();
 });
 
+notify.start(function (item) {
+  broadcast('notify', item);
+  broadcast('notifications', notify.list());
+});
 hotkeys.configure(cfg, function (action) {
   if (doMatchAction({ type: action })) console.log('[teclas] ' + action);
 });

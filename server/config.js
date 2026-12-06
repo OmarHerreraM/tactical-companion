@@ -22,7 +22,18 @@ const DEFAULTS = {
   // con el software de tu mouse; ningún juego usa esas teclas.
   hotkeys: { kill: 'F9', teamKill: 'F10', down: 'F11', undo: 'F8' },
   // true = las teclas solo funcionan en modo combate (juego detectado o partida activa).
-  hotkeysOnlyInGame: true
+  hotkeysOnlyInGame: true,
+  // Umbrales de las alertas automáticas.
+  alerts: {
+    cpuTemp: 90,       // °C (necesita LibreHardwareMonitor)
+    gpuTemp: 88,       // °C (necesita LibreHardwareMonitor)
+    memPercent: 92,    // % de RAM usada
+    diskFreeGb: 10,    // GB libres en el disco del sistema
+    batteryLow: 20,    // % de batería sin cargador
+    gameEvents: true   // avisar al abrir o cerrar el juego
+  },
+  // Avisos emergentes en modo combate: "crit" (solo críticos), "all" o "none".
+  toastsInGame: 'crit'
 };
 
 function loadConfig() {
@@ -38,6 +49,8 @@ function loadConfig() {
   const cfg = Object.assign({}, DEFAULTS, user);
   cfg.hotkeys = Object.assign({}, DEFAULTS.hotkeys, user.hotkeys || {});
   cfg.hotkeysOnlyInGame = cfg.hotkeysOnlyInGame !== false;
+  cfg.alerts = Object.assign({}, DEFAULTS.alerts, user.alerts || {});
+  if (['crit', 'all', 'none'].indexOf(cfg.toastsInGame) < 0) cfg.toastsInGame = DEFAULTS.toastsInGame;
   if (process.env.PORT) cfg.port = Number(process.env.PORT);
 
   // Validación básica para no pasar basura a procesos externos.

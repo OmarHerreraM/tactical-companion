@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="hud.css">
 <link rel="stylesheet" href="combat.css">
 <link rel="stylesheet" href="arsenal.css">
+<link rel="stylesheet" href="notify.css">
 </head>
 <body class="mode-pc view-pc">
 
@@ -100,8 +101,8 @@
     </section>
 
     <section class="panel panel-comms">
-      <h2><span>// COMUNICACIONES</span><span class="h-right">FASE 6</span></h2>
-      <div class="comms-empty">SIN MENSAJES ENTRANTES</div>
+      <h2><span>// COMUNICACIONES <span class="unread" id="unread"></span></span><span class="h-right btn-link" id="commsClear" role="button">LIMPIAR ✕</span></h2>
+      <ol class="comms" id="comms"><li class="comms-empty">SIN MENSAJES ENTRANTES</li></ol>
     </section>
   </main>
 
@@ -187,6 +188,13 @@
     <span id="link" class="link bad">● SIN ENLACE</span>
     <span id="lastUpdate">--</span>
   </footer>
+
+  <!-- Aviso emergente -->
+  <div class="toast" id="toast" role="button">
+    <div class="toast-head"><span id="toastSource">SISTEMA</span><span id="toastTime">--:--</span></div>
+    <div class="toast-title" id="toastTitle"></div>
+    <div class="toast-text" id="toastText"></div>
+  </div>
 
   <!-- ================= Ventanas ================= -->
   <div class="overlay" id="pairOverlay">

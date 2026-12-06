@@ -50,6 +50,17 @@ function loadConfig() {
   cfg.hotkeys = Object.assign({}, DEFAULTS.hotkeys, user.hotkeys || {});
   cfg.hotkeysOnlyInGame = cfg.hotkeysOnlyInGame !== false;
   cfg.alerts = Object.assign({}, DEFAULTS.alerts, user.alerts || {});
+
+  // El meta solo puede descargarse de archivos "raw" de GitHub por HTTPS (este repo o un fork).
+  if (cfg.metaUrl && !/^https:\/\/raw\.githubusercontent\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/[A-Za-z0-9._\/-]+\.json$/.test(cfg.metaUrl)) {
+    console.warn('[config] metaUrl debe ser un archivo .json en https://raw.githubusercontent.com/...; actualización diaria desactivada.');
+    cfg.metaUrl = '';
+  }
+  // LibreHardwareMonitor solo en la propia PC.
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}\/[A-Za-z0-9._\/-]*$/.test(String(cfg.lhmUrl))) {
+    console.warn('[config] lhmUrl debe apuntar a http://127.0.0.1:PUERTO/...; lector de temperaturas desactivado.');
+    cfg.lhmUrl = '';
+  }
   if (['crit', 'all', 'none'].indexOf(cfg.toastsInGame) < 0) cfg.toastsInGame = DEFAULTS.toastsInGame;
   if (process.env.PORT) cfg.port = Number(process.env.PORT);
 

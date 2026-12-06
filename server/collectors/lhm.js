@@ -66,7 +66,8 @@ function poll(url) {
 
 let timer = null;
 function start(cfg) {
-  // Solo se permite consultar LHM en la propia PC.
+  // Solo se permite consultar LHM en la propia PC (config.js ya lo valida; esto es una segunda barrera).
+  if (!cfg.lhmUrl) return;
   if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(cfg.lhmUrl)) {
     console.warn('[lhm] lhmUrl debe apuntar a 127.0.0.1/localhost; desactivado.');
     return;

@@ -20,6 +20,19 @@ const hotkeys = require('./hotkeys');
 const notify = require('./notify');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+
+// Únicas rutas /api/ que responden sin emparejar ("MÉTODO ruta").
+const PUBLIC_API = Object.freeze({
+  'GET /api/ping': true,   // saber si el servidor existe y si ya estoy emparejado
+  'POST /api/pair': true   // emparejar con el código de 6 dígitos
+});
+
+// Texto seguro para la consola: sin saltos de línea ni caracteres de control
+// (evita que alguien falsifique líneas del registro) y con longitud limitada.
+const LOG_UNSAFE = new RegExp('[\x00-\x1f\x7f-\x9f' + String.fromCharCode(0x2028, 0x2029) + ']', 'g');
+function logSafe(v) {
+  return String(v).replace(LOG_UNSAFE, '?').slice(0, 300);
+}
 const MAX_STREAM_CLIENTS = 8;
 
 const MIME = {
@@ -223,15 +236,26 @@ const server = http.createServer(function (req, res) {
   }
 
   const route = req.url.split('?')[0];
+  const authorized = auth.isAuthorized(req);
 
   if (process.env.DEBUG && route !== '/api/ping' && route !== '/api/stream') {
-    console.log('[REQ] ' + req.method + ' ' + req.url + ' desde ' + remote.replace(/^::ffff:/, ''));
+    console.log('[REQ] ' + logSafe(req.method) + ' ' + logSafe(req.url) + ' desde ' + logSafe(remote.replace(/^::ffff:/, '')));
+  }
+
+  // ----- Control de acceso -----
+  // Toda ruta /api/ exige un dispositivo emparejado, salvo la lista cerrada PUBLIC_API.
+  // Lo que no es /api/ solo puede ser un archivo estático de public/ (ver serveStatic).
+  if (route.indexOf('/api/') === 0 && !PUBLIC_API[req.method + ' ' + route] && !authorized) {
+    return sendJson(res, 401, { ok: false, error: 'no emparejado' });
   }
 
   // ----- Rutas públicas (dentro de la LAN) -----
 
   if (req.method === 'GET' && route === '/api/ping') {
-    return sendJson(res, 200, { ok: true, server: os.hostname(), time: Date.now(), paired: auth.isAuthorized(req) });
+    // El nombre de la PC solo se revela a dispositivos emparejados.
+    return sendJson(res, 200, authorized
+      ? { ok: true, paired: true, server: os.hostname(), time: Date.now() }
+      : { ok: true, paired: false, time: Date.now() });
   }
 
   if (req.method === 'POST' && route === '/api/pair') {
@@ -244,11 +268,7 @@ const server = http.createServer(function (req, res) {
     });
   }
 
-  // ----- Rutas protegidas: requieren dispositivo emparejado -----
-
-  if (route.indexOf('/api/') === 0 && route !== '/api/device-report' && !auth.isAuthorized(req)) {
-    return sendJson(res, 401, { ok: false, error: 'no emparejado' });
-  }
+  // ----- Rutas protegidas (el control de acceso de arriba ya exigió emparejamiento) -----
 
   if (req.method === 'GET' && route === '/api/stats') {
     return sendJson(res, state ? 200 : 503, state || { ok: false });
@@ -301,12 +321,13 @@ const server = http.createServer(function (req, res) {
     return readBody(req, res, 4096, function (body) {
       let info;
       try { info = JSON.parse(body); } catch (e) {
-        console.log('[REPORTE INVÁLIDO] desde ' + remote + ' (' + body.length + ' bytes)');
+        console.log('[REPORTE INVÁLIDO] desde ' + logSafe(remote) + ' (' + body.length + ' bytes)');
         return sendJson(res, 400, { ok: false });
       }
-      console.log('\n[DISPOSITIVO CONECTADO] desde ' + remote.replace(/^::ffff:/, ''));
-      Object.keys(info).forEach(function (k) {
-        console.log('  ' + k + ': ' + String(info[k]).slice(0, 300));
+      if (!info || typeof info !== 'object') return sendJson(res, 400, { ok: false });
+      console.log('\n[DISPOSITIVO CONECTADO] desde ' + logSafe(remote.replace(/^::ffff:/, '')));
+      Object.keys(info).slice(0, 20).forEach(function (k) {
+        console.log('  ' + logSafe(k).slice(0, 40) + ': ' + logSafe(info[k]));
       });
       sendJson(res, 200, { ok: true });
     });
